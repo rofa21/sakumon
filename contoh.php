@@ -37,7 +37,7 @@ try {
 } catch (PDOException $exception) {
     error_log('SakuMon database setup error: ' . $exception->getMessage());
     http_response_code(500);
-    exit('Database SakuMon belum siap. Jalankan MySQL di XAMPP dan import database.sql melalui phpMyAdmin.');
+    exit('Database SakuMon belum siap. Periksa db.config.php di /htdocs dan pastikan database.sql sudah diimpor ke database InfinityFree yang sesuai.');
 }
 
 function h($value): string
