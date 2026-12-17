@@ -1,0 +1,10 @@
+<?php
+declare(strict_types=1);
+
+return [
+    'host' => 'YOUR_INFINITYFREE_MYSQL_HOST',
+    'port' => '3306',
+    'database' => 'YOUR_INFINITYFREE_DATABASE_NAME',
+    'username' => 'YOUR_INFINITYFREE_DATABASE_USERNAME',
+    'password' => 'YOUR_INFINITYFREE_DATABASE_PASSWORD',
+];

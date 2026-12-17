@@ -1,4 +1,5 @@
 /auth.config.php
+/db.config.php
 /.env
 /.env.*
 !/.env.example

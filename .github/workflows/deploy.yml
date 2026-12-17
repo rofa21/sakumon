@@ -60,6 +60,7 @@ jobs:
             **/storage/**
             **/auth.config.php
             **/db.config.php
+            **/db.config.php.example
             **/.env*
             **/database.sql
             **/.gitignore

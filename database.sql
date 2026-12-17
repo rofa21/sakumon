@@ -1,9 +1,3 @@
-CREATE DATABASE IF NOT EXISTS `database`
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE `database`;
-
 CREATE TABLE IF NOT EXISTS categories (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   slug VARCHAR(40) NOT NULL,

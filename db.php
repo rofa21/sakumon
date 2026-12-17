@@ -8,14 +8,45 @@ function db_connection(): PDO
         return $connection;
     }
 
-    $host = getenv('SAKUMON_DB_HOST') ?: '127.0.0.1';
-    $port = getenv('SAKUMON_DB_PORT') ?: '3306';
-    $database = getenv('SAKUMON_DB_NAME') ?: 'database';
-    $username = getenv('SAKUMON_DB_USER') ?: 'root';
-    $password = getenv('SAKUMON_DB_PASSWORD');
+    $configPath = __DIR__ . DIRECTORY_SEPARATOR . 'db.config.php';
+    if (is_file($configPath)) {
+        $config = require $configPath;
+        if (
+            !is_array($config)
+            || !isset($config['host'], $config['database'], $config['username'], $config['password'])
+            || !is_string($config['host'])
+            || !is_string($config['database'])
+            || !is_string($config['username'])
+            || !is_string($config['password'])
+            || $config['host'] === ''
+            || $config['database'] === ''
+            || $config['username'] === ''
+        ) {
+            error_log('SakuMon database configuration file is invalid.');
+            throw new PDOException('Konfigurasi database SakuMon tidak valid. Periksa db.config.php.');
+        }
+
+        $host = $config['host'];
+        $port = isset($config['port']) && is_string($config['port']) ? $config['port'] : '3306';
+        $database = $config['database'];
+        $username = $config['username'];
+        $password = $config['password'];
+    } else {
+        $host = getenv('SAKUMON_DB_HOST') ?: '127.0.0.1';
+        $port = getenv('SAKUMON_DB_PORT') ?: '3306';
+        $database = getenv('SAKUMON_DB_NAME') ?: 'database';
+        $username = getenv('SAKUMON_DB_USER') ?: 'root';
+        $environmentPassword = getenv('SAKUMON_DB_PASSWORD');
+        $password = $environmentPassword === false ? '' : $environmentPassword;
+    }
+
+    if (!ctype_digit($port)) {
+        error_log('SakuMon database port configuration is invalid.');
+        throw new PDOException('Port database SakuMon tidak valid.');
+    }
 
     $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', $host, $port, $database);
-    $connection = new PDO($dsn, $username, $password === false ? '' : $password, [
+    $connection = new PDO($dsn, $username, $password, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
