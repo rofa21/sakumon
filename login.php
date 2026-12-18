@@ -54,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta name="robots" content="noindex, nofollow">
   <title>Masuk · SakuMon</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="app.css?v=<?= h($assetVersion) ?>" rel="stylesheet">
+  <link href="app.css?v=<?= htmlspecialchars($assetVersion, ENT_QUOTES, 'UTF-8') ?>" rel="stylesheet">
 </head>
 <body class="login-page">
   <main class="login-layout">
