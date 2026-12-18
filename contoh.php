@@ -975,8 +975,9 @@ if ($selectedCategorySlug !== ''):
             </div>
             <div class="col-12 col-md-4">
               <article class="meal-metric h-100">
-                <span class="summary-label">Bonus tersisa</span>
-                <strong class="meal-metric-value"><?= h(rupiah($mealBonusRemaining)) ?></strong>
+                <span class="summary-label">Bonus awal bulan</span>
+                <strong class="meal-metric-value"><?= h(rupiah($mealBonusInitial)) ?></strong>
+                <span class="text-muted-small">Sisa bonus saat ini: <strong><?= h(rupiah($mealBonusRemaining)) ?></strong></span>
                 <div class="progress meal-bonus-progress" role="progressbar"
                   aria-label="Sisa bonus uang makan"
                   aria-valuenow="<?= h((string) $mealBonusRemainingPercent) ?>"
