@@ -413,14 +413,15 @@ foreach ($transactions as $transaction) {
 
     $amount = (int) ($transaction['amount'] ?? 0);
     if (($transaction['type'] ?? '') === 'income') {
-        $balance += $amount;
         if (($transaction['payment_method'] ?? 'cash') === 'bank') {
+            $balance += $amount;
             $bankBalance += $amount;
+            if (substr((string) ($transaction['date'] ?? ''), 0, 7) === $monthKey) {
+                $incomeThisMonth += $amount;
+            }
         } else {
+            $bankBalance -= $amount;
             $cashBalance += $amount;
-        }
-        if (substr((string) ($transaction['date'] ?? ''), 0, 7) === $monthKey) {
-            $incomeThisMonth += $amount;
         }
     } else {
         $balance -= $amount;
@@ -1037,6 +1038,7 @@ if ($isTransactionPage):
                 <option value="cash" <?= $transactionFormData['payment_method'] === 'cash' ? 'selected' : '' ?>>Cash</option>
                 <option value="bank" <?= $transactionFormData['payment_method'] === 'bank' ? 'selected' : '' ?>>Transfer bank</option>
               </select>
+              <div class="form-text" id="cashIncomeTransferHint" hidden>Pemasukan Cash dianggap sebagai tarik tunai: saldo bank berkurang dan saldo Cash bertambah.</div>
             </div>
             <div class="col-12 col-md-6">
               <label class="form-label" for="transactionAmount">Jumlah (Rp)</label>

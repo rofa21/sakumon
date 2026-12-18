@@ -236,6 +236,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const transactionType = document.querySelector("#transactionType");
   const categorySelect = document.querySelector("#transactionCategory");
+  const paymentMethodSelect = document.querySelector("#transactionPaymentMethod");
+  const cashIncomeTransferHint = document.querySelector("#cashIncomeTransferHint");
   const categoryOptions = categorySelect
     ? Array.from(categorySelect.options).filter((option) => option.value !== "")
     : [];
@@ -256,6 +258,19 @@ document.addEventListener("DOMContentLoaded", () => {
   if (transactionType && categorySelect) {
     transactionType.addEventListener("change", updateCategories);
     updateCategories();
+  }
+
+  const updateCashIncomeTransferHint = () => {
+    if (!transactionType || !paymentMethodSelect || !cashIncomeTransferHint) return;
+    cashIncomeTransferHint.hidden = !(
+      transactionType.value === "income" && paymentMethodSelect.value === "cash"
+    );
+  };
+
+  if (transactionType && paymentMethodSelect && cashIncomeTransferHint) {
+    transactionType.addEventListener("change", updateCashIncomeTransferHint);
+    paymentMethodSelect.addEventListener("change", updateCashIncomeTransferHint);
+    updateCashIncomeTransferHint();
   }
 
   const mobileMenu = document.querySelector("#mobileMenu");
