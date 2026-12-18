@@ -74,7 +74,7 @@ function render_profile(string $csrfToken): void
 function render_table_filters(string $csrfToken): void
 {
     ?>
-    <section class="card-soft table-filter-panel mb-4" data-table-filters aria-labelledby="tableFiltersTitle">
+    <section class="card-soft table-filter-panel mb-2" data-table-filters aria-labelledby="tableFiltersTitle">
       <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
         <div>
           <h2 class="section-heading" id="tableFiltersTitle">Filter & hapus transaksi</h2>
@@ -719,8 +719,6 @@ if ($selectedCategorySlug !== ''):
         <?php endif; ?>
       </section>
 
-      <?php render_table_filters($csrfToken); ?>
-
       <section class="card-soft table-card mb-4">
         <div class="mb-2">
           <h2 class="section-heading"><?= $selectedCategory['key'] === 'darurat' ? 'Pemakaian uang darurat' : 'Ringkasan kebutuhan' ?></h2>
@@ -876,6 +874,8 @@ if ($selectedCategorySlug !== ''):
           </div>
         </section>
       <?php endif; ?>
+
+      <?php render_table_filters($csrfToken); ?>
 
       <section class="card-soft table-card">
         <div class="mb-3">
@@ -1423,8 +1423,6 @@ endif;
         </div>
       </section>
 
-      <?php render_table_filters($csrfToken); ?>
-
       <section class="row g-3 mb-4">
         <div class="col-12 col-xl-7">
           <article class="card-soft table-card">
@@ -1464,20 +1462,16 @@ endif;
             <?php if ($todayTransactions): ?>
               <div class="table-responsive today-transactions-list" data-pagination-table data-page-size="5" tabindex="0" aria-label="Daftar transaksi hari ini">
                 <table class="table">
-                  <thead><tr><th class="text-center"><input class="form-check-input m-0" type="checkbox" data-select-table aria-label="Pilih semua transaksi hari ini"></th><th>Waktu & keterangan</th><th class="text-end">Jumlah</th><th class="text-end">Aksi</th></tr></thead>
+                  <thead><tr><th>Waktu & keterangan</th><th class="text-end">Jumlah</th></tr></thead>
                   <tbody>
                   <?php foreach ($todayTransactions as $transaction): ?>
-                    <tr data-pagination-row data-date="<?= h($transaction['date']) ?>" data-transaction-ids="<?= h((string) $transaction['id']) ?>">
-                      <td class="text-center"><input class="form-check-input m-0" type="checkbox" data-delete-select aria-label="Pilih transaksi <?= h($transaction['description']) ?>"></td>
+                    <tr data-pagination-row>
                       <td>
                         <span class="d-block fw-semibold"><?= h($transaction['description']) ?></span>
                         <span class="text-muted-small"><?= h($transaction['time']) ?> · <?= h($transaction['category']) ?> · <?= ($transaction['payment_method'] ?? 'cash') === 'bank' ? 'Transfer bank' : 'Cash' ?></span>
                       </td>
                       <td class="text-end fw-semibold <?= $transaction['type'] === 'income' ? 'text-success' : '' ?>">
                         <?= $transaction['type'] === 'income' ? '+' : '−' ?><?= h(rupiah((int) $transaction['amount'])) ?>
-                      </td>
-                      <td class="text-end">
-                        <a class="btn btn-sm btn-outline-primary" href="transaksi.php?edit=<?= h((string) $transaction['id']) ?>#transactionForm">Ubah</a>
                       </td>
                     </tr>
                   <?php endforeach; ?>
@@ -1489,7 +1483,6 @@ endif;
                 <span class="table-page-status" data-page-status></span>
                 <button class="btn btn-sm btn-outline-secondary" type="button" data-page-next aria-label="Halaman berikutnya">Selanjutnya ›</button>
               </nav>
-              <div class="empty-state table-filter-empty" data-filter-empty hidden>Tidak ada baris yang cocok dengan filter.</div>
             <?php else: ?>
               <div class="empty-state">Belum ada transaksi hari ini. Catat transaksi pertamamu.</div>
             <?php endif; ?>
