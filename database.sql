@@ -28,6 +28,13 @@ CREATE TABLE IF NOT EXISTS transactions (
     ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS account_opening_balances (
+  account ENUM('bank', 'cash') NOT NULL,
+  amount BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (account)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS monthly_budgets (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   category_id INT UNSIGNED NOT NULL,
@@ -86,3 +93,6 @@ ON DUPLICATE KEY UPDATE
 
 INSERT IGNORE INTO meal_budget_rules (id, weekday_amount, weekend_amount)
 VALUES (1, 11000, 16000);
+
+INSERT IGNORE INTO account_opening_balances (account, amount)
+VALUES ('bank', 0), ('cash', 0);

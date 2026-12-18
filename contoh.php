@@ -20,6 +20,7 @@ const EXPENSE_CATEGORIES = [
 try {
     $database = db_connection();
     ensure_transaction_payment_method_schema($database);
+    ensure_account_opening_balances_schema($database);
     ensure_meal_budget_rules_schema($database);
     ensure_expense_category(
         $database,
@@ -316,6 +317,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 return;
             }
 
+            if ($action === 'update_opening_balances') {
+                foreach ([
+                    'bank' => 'bank_opening_balance',
+                    'cash' => 'cash_opening_balance',
+                ] as $account => $field) {
+                    $rawAmount = $_POST[$field] ?? null;
+                    $amount = is_string($rawAmount) || is_int($rawAmount)
+                        ? filter_var($rawAmount, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 999999999999]])
+                        : false;
+                    if ($amount === false) {
+                        throw new InvalidArgumentException('Saldo awal bank dan cash harus berupa angka yang valid.');
+                    }
+                    $data['opening_balances'][$account] = (int) $amount;
+                }
+                return;
+            }
+
             if ($action === 'update_meal_rules') {
                 $fields = [
                     'meal_limit' => 'limit bulanan',
@@ -345,9 +363,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw new InvalidArgumentException('Aksi yang diminta tidak dikenali.');
         });
 
-        $successMessage = $action === 'delete_transactions'
-            ? $deletedTransactionCount . ' transaksi berhasil dihapus.'
-            : ($action === 'update_transaction' ? 'Transaksi berhasil diperbarui.' : 'Perubahan berhasil disimpan.');
+        if ($action === 'delete_transactions') {
+            $successMessage = $deletedTransactionCount . ' transaksi berhasil dihapus.';
+        } elseif ($action === 'update_transaction') {
+            $successMessage = 'Transaksi berhasil diperbarui.';
+        } elseif ($action === 'update_opening_balances') {
+            $successMessage = 'Saldo awal bank dan cash berhasil diperbarui.';
+        } else {
+            $successMessage = 'Perubahan berhasil disimpan.';
+        }
         $_SESSION['flash'] = ['type' => 'success', 'message' => $successMessage];
     } catch (InvalidArgumentException $exception) {
         $requestFailed = true;
@@ -403,8 +427,8 @@ $incomeThisMonth = 0;
 $expenseThisMonth = 0;
 $expenseToday = 0;
 $balance = 0;
-$bankBalance = 0;
-$cashBalance = 0;
+$bankBalance = (int) ($data['opening_balances']['bank'] ?? 0);
+$cashBalance = (int) ($data['opening_balances']['cash'] ?? 0);
 $spendingByCategory = [];
 foreach ($transactions as $transaction) {
     if (($transaction['date'] ?? '') > $today) {
@@ -976,6 +1000,30 @@ if ($isTransactionPage):
       <section class="mb-4">
         <h1 class="page-title">Transaksi</h1>
         <p class="page-subtitle">Tambah pemasukan atau pengeluaran dan lihat riwayat bulan <?= h($monthTitle) ?>.</p>
+      </section>
+
+      <section class="card-soft table-card mb-4" aria-labelledby="openingBalancesTitle">
+        <div class="mb-3">
+          <h2 class="section-heading" id="openingBalancesTitle">Saldo awal</h2>
+          <p class="section-caption mb-0">Atur patokan saldo bank dan cash secara terpisah. Nilai ini hanya memengaruhi saldo saat ini, bukan laporan pemasukan atau pengeluaran.</p>
+        </div>
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
+          <input type="hidden" name="action" value="update_opening_balances">
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label" for="bankOpeningBalance">Saldo awal bank (Rp)</label>
+              <input class="form-control" type="number" name="bank_opening_balance" id="bankOpeningBalance" min="0" max="999999999999" step="1" value="<?= h((string) ($data['opening_balances']['bank'] ?? 0)) ?>" required>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label" for="cashOpeningBalance">Saldo awal cash (Rp)</label>
+              <input class="form-control" type="number" name="cash_opening_balance" id="cashOpeningBalance" min="0" max="999999999999" step="1" value="<?= h((string) ($data['opening_balances']['cash'] ?? 0)) ?>" required>
+            </div>
+          </div>
+          <div class="mt-3 d-flex justify-content-end">
+            <button type="submit" class="btn btn-success px-4">Simpan saldo awal</button>
+          </div>
+        </form>
       </section>
 
       <section class="row g-3 mb-4" aria-label="Ringkasan saldo">

@@ -66,6 +66,22 @@ function ensure_transaction_payment_method_schema(PDO $connection): void
     }
 }
 
+function ensure_account_opening_balances_schema(PDO $connection): void
+{
+    $connection->exec(
+        'CREATE TABLE IF NOT EXISTS account_opening_balances (
+           account ENUM(\'bank\', \'cash\') NOT NULL,
+           amount BIGINT UNSIGNED NOT NULL DEFAULT 0,
+           updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+           PRIMARY KEY (account)
+         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
+    $connection->exec(
+        "INSERT IGNORE INTO account_opening_balances (account, amount)
+         VALUES ('bank', 0), ('cash', 0)"
+    );
+}
+
 function ensure_meal_budget_rules_schema(PDO $connection): void
 {
     $connection->exec(
@@ -295,6 +311,13 @@ function load_sakumon_data(PDO $connection): array
         $budgets[$row['slug']] = (int) $row['limit_amount'];
     }
 
+    $openingBalances = ['bank' => 0, 'cash' => 0];
+    foreach ($connection->query(
+        'SELECT account, amount FROM account_opening_balances'
+    )->fetchAll() as $row) {
+        $openingBalances[$row['account']] = (int) $row['amount'];
+    }
+
     $mealTargets = $connection->query(
         'SELECT weekday_amount, weekend_amount FROM meal_budget_rules WHERE id = 1'
     )->fetch();
@@ -305,6 +328,7 @@ function load_sakumon_data(PDO $connection): array
     return [
         'transactions' => $transactions,
         'budgets' => $budgets,
+        'opening_balances' => $openingBalances,
         'meal_targets' => [
             'weekday' => (int) $mealTargets['weekday_amount'],
             'weekend' => (int) $mealTargets['weekend_amount'],
@@ -342,6 +366,10 @@ function persist_sakumon_changes(PDO $connection, array $original, array $update
     );
     $updateMealTargets = $connection->prepare(
         'UPDATE meal_budget_rules SET weekday_amount = ?, weekend_amount = ? WHERE id = 1'
+    );
+    $upsertOpeningBalance = $connection->prepare(
+        'INSERT INTO account_opening_balances (account, amount) VALUES (?, ?)
+         ON DUPLICATE KEY UPDATE amount = VALUES(amount)'
     );
 
     $connection->beginTransaction();
@@ -423,6 +451,14 @@ function persist_sakumon_changes(PDO $connection, array $original, array $update
             if ($updateMealTargets->rowCount() !== 1) {
                 throw new RuntimeException('Aturan target harian uang makan tidak dapat disimpan.');
             }
+        }
+
+        foreach (['bank', 'cash'] as $account) {
+            $openingBalance = (int) ($updated['opening_balances'][$account] ?? 0);
+            if (($original['opening_balances'][$account] ?? null) === $openingBalance) {
+                continue;
+            }
+            $upsertOpeningBalance->execute([$account, $openingBalance]);
         }
 
         $connection->commit();
