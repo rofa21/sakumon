@@ -19,6 +19,7 @@ const EXPENSE_CATEGORIES = [
 
 try {
     $database = db_connection();
+    ensure_transaction_payment_method_schema($database);
     ensure_meal_budget_rules_schema($database);
     ensure_expense_category(
         $database,
@@ -166,6 +167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $data = with_data_lock(function (&$data) use ($action, &$deletedTransactionCount): void {
             if ($action === 'add_transaction') {
                 $type = post_string('type');
+                $paymentMethod = post_string('payment_method');
                 $category = trim(post_string('category'));
                 $description = trim(post_string('description'));
                 $rawAmount = $_POST['amount'] ?? null;
@@ -192,6 +194,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     : array_merge($validExpenseCategories, ['Lainnya']);
 
                 if (!in_array($type, ['income', 'expense'], true)
+                    || !in_array($paymentMethod, ['cash', 'bank'], true)
                     || !in_array($category, $validCategories, true)
                     || $amount === false
                     || $description === ''
@@ -199,12 +202,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     || $descriptionLength > 120
                     || !$validDate
                     || !$validTime) {
-                    throw new InvalidArgumentException('Periksa kembali jenis, kategori, tanggal, waktu, jumlah, dan keterangan transaksi.');
+                    throw new InvalidArgumentException('Periksa kembali jenis, sumber dana, kategori, tanggal, waktu, jumlah, dan keterangan transaksi.');
                 }
 
                 $data['transactions'][] = [
                     'id' => bin2hex(random_bytes(8)),
                     'type' => $type,
+                    'payment_method' => $paymentMethod,
                     'category' => $category,
                     'description' => $description,
                     'amount' => (int) $amount,
@@ -338,6 +342,8 @@ $incomeThisMonth = 0;
 $expenseThisMonth = 0;
 $expenseToday = 0;
 $balance = 0;
+$bankBalance = 0;
+$cashBalance = 0;
 $spendingByCategory = [];
 foreach ($transactions as $transaction) {
     if (($transaction['date'] ?? '') > $today) {
@@ -347,11 +353,21 @@ foreach ($transactions as $transaction) {
     $amount = (int) ($transaction['amount'] ?? 0);
     if (($transaction['type'] ?? '') === 'income') {
         $balance += $amount;
+        if (($transaction['payment_method'] ?? 'cash') === 'bank') {
+            $bankBalance += $amount;
+        } else {
+            $cashBalance += $amount;
+        }
         if (substr((string) ($transaction['date'] ?? ''), 0, 7) === $monthKey) {
             $incomeThisMonth += $amount;
         }
     } else {
         $balance -= $amount;
+        if (($transaction['payment_method'] ?? 'cash') === 'bank') {
+            $bankBalance -= $amount;
+        } else {
+            $cashBalance -= $amount;
+        }
         if (($transaction['date'] ?? '') === $today) {
             $expenseToday += $amount;
         }
@@ -751,7 +767,7 @@ if ($selectedCategorySlug !== ''):
         <?php if ($selectedTransactions): ?>
           <div class="table-responsive" data-pagination-table data-page-size="5">
             <table class="table">
-              <thead><tr><th class="text-center"><input class="form-check-input m-0" type="checkbox" data-select-table aria-label="Pilih semua transaksi kategori"></th><th>Tanggal</th><th>Waktu</th><th>Keterangan</th><th class="text-end">Jumlah</th><th class="text-end">Aksi</th></tr></thead>
+              <thead><tr><th class="text-center"><input class="form-check-input m-0" type="checkbox" data-select-table aria-label="Pilih semua transaksi kategori"></th><th>Tanggal</th><th>Waktu</th><th>Keterangan</th><th>Sumber dana</th><th class="text-end">Jumlah</th><th class="text-end">Aksi</th></tr></thead>
               <tbody>
                 <?php foreach ($selectedTransactions as $transaction): ?>
                   <tr data-pagination-row data-date="<?= h($transaction['date']) ?>" data-transaction-ids="<?= h((string) $transaction['id']) ?>">
@@ -759,6 +775,7 @@ if ($selectedCategorySlug !== ''):
                     <td class="text-nowrap"><?= h(indonesian_date((string) $transaction['date'])) ?></td>
                     <td><?= h($transaction['time']) ?></td>
                     <td><?= h($transaction['description']) ?></td>
+                    <td><?= ($transaction['payment_method'] ?? 'cash') === 'bank' ? 'Transfer bank' : 'Cash' ?></td>
                     <td class="text-end text-nowrap fw-semibold"><?= h(rupiah((int) $transaction['amount'])) ?></td>
                     <td class="text-end">
                       <form method="post" data-confirm-delete class="d-inline">
@@ -895,17 +912,28 @@ if ($isTransactionPage):
         <p class="page-subtitle">Tambah pemasukan atau pengeluaran dan lihat riwayat bulan <?= h($monthTitle) ?>.</p>
       </section>
 
-      <section class="mb-4" aria-label="Ringkasan saldo">
-        <article class="card-soft summary-card">
-          <div class="d-flex justify-content-between align-items-start">
-            <div>
-              <div class="summary-label">Saldo saat ini</div>
-              <div class="summary-value"><?= h(rupiah($balance)) ?></div>
-              <div class="summary-note">Akumulasi pemasukan dan pengeluaran hingga hari ini</div>
-            </div>
-            <span class="summary-icon" aria-hidden="true">💰</span>
-          </div>
-        </article>
+      <section class="row g-3 mb-4" aria-label="Ringkasan saldo">
+        <div class="col-12 col-md-4">
+          <article class="card-soft summary-card h-100">
+            <div class="summary-label">Saldo saat ini</div>
+            <div class="summary-value"><?= h(rupiah($balance)) ?></div>
+            <div class="summary-note">Total uang di bank dan cash</div>
+          </article>
+        </div>
+        <div class="col-12 col-md-4">
+          <article class="card-soft summary-card h-100">
+            <div class="summary-label">Saldo bank</div>
+            <div class="summary-value"><?= h(rupiah($bankBalance)) ?></div>
+            <div class="summary-note">Dana melalui transfer bank</div>
+          </article>
+        </div>
+        <div class="col-12 col-md-4">
+          <article class="card-soft summary-card h-100">
+            <div class="summary-label">Saldo cash</div>
+            <div class="summary-value"><?= h(rupiah($cashBalance)) ?></div>
+            <div class="summary-note">Dana tunai</div>
+          </article>
+        </div>
       </section>
 
       <section class="card-soft table-card mb-4">
@@ -932,6 +960,13 @@ if ($isTransactionPage):
                   <option value="<?= h($category['label']) ?>" data-type="expense"><?= h($category['label']) ?></option>
                 <?php endforeach; ?>
                 <option value="Lainnya" data-type="expense">Lainnya</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label" for="transactionPaymentMethod">Sumber dana</label>
+              <select class="form-select" name="payment_method" id="transactionPaymentMethod" required>
+                <option value="cash" selected>Cash</option>
+                <option value="bank">Transfer bank</option>
               </select>
             </div>
             <div class="col-12 col-md-6">
@@ -972,7 +1007,7 @@ if ($isTransactionPage):
           <div class="table-responsive" data-pagination-table data-page-size="5">
             <table class="table">
               <thead>
-                <tr><th class="text-center"><input class="form-check-input m-0" type="checkbox" data-select-table aria-label="Pilih semua transaksi"></th><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Jenis</th><th class="text-end">Jumlah</th><th class="text-end">Aksi</th></tr>
+                <tr><th class="text-center"><input class="form-check-input m-0" type="checkbox" data-select-table aria-label="Pilih semua transaksi"></th><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Jenis</th><th>Sumber dana</th><th class="text-end">Jumlah</th><th class="text-end">Aksi</th></tr>
               </thead>
               <tbody>
               <?php foreach ($monthTransactions as $transaction): ?>
@@ -982,6 +1017,7 @@ if ($isTransactionPage):
                   <td><?= h($transaction['category']) ?></td>
                   <td><?= h($transaction['description']) ?></td>
                   <td><span class="badge rounded-pill <?= $transaction['type'] === 'income' ? 'text-bg-success' : 'text-bg-light' ?>"><?= $transaction['type'] === 'income' ? 'Masuk' : 'Keluar' ?></span></td>
+                  <td><span class="badge rounded-pill text-bg-light"><?= ($transaction['payment_method'] ?? 'cash') === 'bank' ? 'Transfer bank' : 'Cash' ?></span></td>
                   <td class="text-end text-nowrap fw-semibold <?= $transaction['type'] === 'income' ? 'text-success' : '' ?>"><?= $transaction['type'] === 'income' ? '+' : '−' ?><?= h(rupiah((int) $transaction['amount'])) ?></td>
                   <td class="text-end">
                     <form method="post" data-confirm-delete class="d-inline">
@@ -1095,6 +1131,33 @@ endif;
         <div>
           <h1 class="page-title">Dashboard uang saku</h1>
           <p class="page-subtitle">Pantau saldo, anggaran kebutuhan, dan transaksi bulan ini.</p>
+        </div>
+      </section>
+
+      <section class="row g-3 mb-4" aria-label="Saldo menurut sumber dana">
+        <div class="col-12 col-sm-6">
+          <article class="card-soft summary-card">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="summary-label">Saldo di bank</div>
+                <div class="summary-value"><?= h(rupiah($bankBalance)) ?></div>
+                <div class="summary-note">Pemasukan dan pengeluaran melalui transfer bank</div>
+              </div>
+              <span class="summary-icon" aria-hidden="true">🏦</span>
+            </div>
+          </article>
+        </div>
+        <div class="col-12 col-sm-6">
+          <article class="card-soft summary-card">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="summary-label">Saldo cash</div>
+                <div class="summary-value"><?= h(rupiah($cashBalance)) ?></div>
+                <div class="summary-note">Pemasukan dan pengeluaran secara tunai</div>
+              </div>
+              <span class="summary-icon" aria-hidden="true">👛</span>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -1242,7 +1305,7 @@ endif;
                       <td class="text-center"><input class="form-check-input m-0" type="checkbox" data-delete-select aria-label="Pilih transaksi <?= h($transaction['description']) ?>"></td>
                       <td>
                         <span class="d-block fw-semibold"><?= h($transaction['description']) ?></span>
-                        <span class="text-muted-small"><?= h($transaction['time']) ?> · <?= h($transaction['category']) ?></span>
+                        <span class="text-muted-small"><?= h($transaction['time']) ?> · <?= h($transaction['category']) ?> · <?= ($transaction['payment_method'] ?? 'cash') === 'bank' ? 'Transfer bank' : 'Cash' ?></span>
                       </td>
                       <td class="text-end fw-semibold <?= $transaction['type'] === 'income' ? 'text-success' : '' ?>">
                         <?= $transaction['type'] === 'income' ? '+' : '−' ?><?= h(rupiah((int) $transaction['amount'])) ?>

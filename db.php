@@ -55,6 +55,17 @@ function db_connection(): PDO
     return $connection;
 }
 
+function ensure_transaction_payment_method_schema(PDO $connection): void
+{
+    $column = $connection->query("SHOW COLUMNS FROM transactions LIKE 'payment_method'")->fetch();
+    if ($column === false) {
+        $connection->exec(
+            "ALTER TABLE transactions
+             ADD COLUMN payment_method ENUM('cash', 'bank') NOT NULL DEFAULT 'cash' AFTER amount"
+        );
+    }
+}
+
 function ensure_meal_budget_rules_schema(PDO $connection): void
 {
     $connection->exec(
@@ -131,7 +142,7 @@ function migrate_legacy_data(PDO $connection): bool
             'SELECT id, type FROM categories WHERE name = ? AND is_active = 1'
         );
         $insertTransaction = $connection->prepare(
-            'INSERT INTO transactions (category_id, amount, occurred_at, description) VALUES (?, ?, ?, ?)'
+            'INSERT INTO transactions (category_id, amount, payment_method, occurred_at, description) VALUES (?, ?, ?, ?, ?)'
         );
         $upsertBudget = $connection->prepare(
             'INSERT INTO monthly_budgets (category_id, month_start, limit_amount)
@@ -175,6 +186,7 @@ function migrate_legacy_data(PDO $connection): bool
                 $insertTransaction->execute([
                     (int) $category['id'],
                     (int) $transaction['amount'],
+                    'cash',
                     $occurredAt,
                     $transaction['description'],
                 ]);
@@ -249,6 +261,7 @@ function load_sakumon_data(PDO $connection): array
            category.name AS category,
            transaction_row.description,
            transaction_row.amount,
+           transaction_row.payment_method,
            DATE_FORMAT(transaction_row.occurred_at, '%Y-%m-%d') AS transaction_date,
            TIME_FORMAT(transaction_row.occurred_at, '%H:%i') AS transaction_time
          FROM transactions AS transaction_row
@@ -264,6 +277,7 @@ function load_sakumon_data(PDO $connection): array
             'category' => $row['category'],
             'description' => $row['description'],
             'amount' => (int) $row['amount'],
+            'payment_method' => $row['payment_method'],
             'date' => $row['transaction_date'],
             'time' => $row['transaction_time'],
         ];
@@ -314,7 +328,7 @@ function persist_sakumon_changes(PDO $connection, array $original, array $update
     );
     $deleteTransaction = $connection->prepare('DELETE FROM transactions WHERE id = ?');
     $insertTransaction = $connection->prepare(
-        'INSERT INTO transactions (category_id, amount, occurred_at, description) VALUES (?, ?, ?, ?)'
+        'INSERT INTO transactions (category_id, amount, payment_method, occurred_at, description) VALUES (?, ?, ?, ?, ?)'
     );
     $upsertBudget = $connection->prepare(
         'INSERT INTO monthly_budgets (category_id, month_start, limit_amount)
@@ -350,6 +364,7 @@ function persist_sakumon_changes(PDO $connection, array $original, array $update
             $insertTransaction->execute([
                 (int) $categoryId,
                 (int) $transaction['amount'],
+                $transaction['payment_method'],
                 $transaction['date'] . ' ' . $transaction['time'] . ':00',
                 $transaction['description'],
             ]);
