@@ -581,7 +581,6 @@ $mealWeekdayCount = 0;
 $mealWeekendCount = 0;
 $mealHolidayCount = 0;
 $mealNormalMonthly = 0;
-$mealRemainingNormal = 0;
 for ($day = 1; $day <= $daysInMonth; $day++) {
     $mealDate = sprintf('%s-%02d', $monthKey, $day);
     if ((int) (new DateTimeImmutable($mealDate))->format('N') <= 5) {
@@ -596,9 +595,6 @@ for ($day = 1; $day <= $daysInMonth; $day++) {
         $mealHolidayCount++;
     }
     $mealNormalMonthly += $dayTarget;
-    if ($day > (int) date('j')) {
-        $mealRemainingNormal += $dayTarget;
-    }
 }
 
 $mealSpent = (int) ($spendingByCategory['Uang Makan'] ?? 0);
@@ -618,9 +614,9 @@ krsort($mealSpentByDay);
 $mealSpentToday = (int) ($mealSpentByDay[$today] ?? 0);
 $mealTodayTarget = meal_target_for_date($today, $mealWeekdayTarget, $mealWeekendTarget, $mealHolidayDates);
 $mealTodayOverTarget = max(0, $mealSpentToday - $mealTodayTarget);
-$mealForecast = $mealSpent + $mealRemainingNormal;
-$mealForecastDifference = $mealLimit - $mealForecast;
 $mealBaselineDifference = $mealLimit - $mealNormalMonthly;
+$mealBonusInitial = max(0, $mealBaselineDifference);
+$mealBonusDeduction = 0;
 $mealOverTargetDays = 0;
 $mealOverTargetAmount = 0;
 $mealDailyBreakdown = [];
@@ -630,6 +626,7 @@ foreach ($mealSpentByDay as $mealDate => $mealDaySpent) {
     if ($mealDayOverTarget > 0) {
         $mealOverTargetDays++;
         $mealOverTargetAmount += $mealDayOverTarget;
+        $mealBonusDeduction += $mealDaySpent;
     }
     $mealDailyBreakdown[] = [
         'date' => $mealDate,
@@ -637,6 +634,28 @@ foreach ($mealSpentByDay as $mealDate => $mealDaySpent) {
         'target' => $mealDayTarget,
         'over' => $mealDayOverTarget,
     ];
+}
+$mealBonusConsumed = min($mealBonusInitial, $mealBonusDeduction);
+$mealBonusRemaining = max(0, $mealBonusInitial - $mealBonusDeduction);
+$mealBonusRemainingPercent = $mealBonusInitial > 0
+    ? round(($mealBonusRemaining / $mealBonusInitial) * 100, 1)
+    : 0;
+$mealBonusOverrun = max(0, $mealBonusDeduction - $mealBonusInitial);
+if ($mealBonusInitial === 0) {
+    $mealBonusTone = $mealBaselineDifference < 0 ? 'danger' : 'secondary';
+    $mealBonusStatus = $mealBaselineDifference < 0 ? 'Limit kurang' : 'Belum ada bonus';
+} elseif ($mealBonusRemaining === 0) {
+    $mealBonusTone = 'danger';
+    $mealBonusStatus = 'Bonus habis';
+} elseif ($mealBonusRemainingPercent <= 20) {
+    $mealBonusTone = 'danger';
+    $mealBonusStatus = 'Hampir habis';
+} elseif ($mealBonusRemainingPercent <= 50) {
+    $mealBonusTone = 'warning';
+    $mealBonusStatus = 'Sedang';
+} else {
+    $mealBonusTone = 'success';
+    $mealBonusStatus = 'Aman';
 }
 
 $categorySummary = [];
@@ -834,7 +853,11 @@ if ($selectedCategorySlug !== ''):
             ? ($selectedCategory['remaining'] >= 0 ? 'Dana darurat tersisa' : 'Melebihi dana darurat')
             : ($selectedCategory['remaining'] >= 0 ? 'Sisa limit' : 'Melebihi limit') ?></span><strong class="<?= $selectedCategory['remaining'] < 0 ? 'text-danger' : '' ?>"><?= h(rupiah(abs($selectedCategory['remaining']))) ?></strong></div>
         </div>
-        <?php if (in_array($selectedCategory['key'], ['makan', 'kendaraan'], true)): ?>
+        <?php if ($selectedCategory['key'] === 'makan'): ?>
+          <div class="forecast-note text-center mt-3">
+            <span>Pengeluaran minggu ini: <strong><?= h(rupiah($selectedCategory['weeklySpent'])) ?></strong></span>
+          </div>
+        <?php elseif ($selectedCategory['key'] === 'kendaraan'): ?>
           <div class="forecast-note text-center mt-3">
             <span>Pengeluaran minggu ini: <strong><?= h(rupiah($selectedCategory['weeklySpent'])) ?></strong></span>
             <span>Proyeksi akhir bulan: <strong class="<?= $selectedCategory['forecast'] > $selectedCategory['limit'] ? 'text-danger' : 'text-success' ?>"><?= h(rupiah($selectedCategory['forecast'])) ?></strong></span>
@@ -846,7 +869,7 @@ if ($selectedCategorySlug !== ''):
         <section class="card-soft table-card mb-4" aria-labelledby="mealRulesHeading">
           <div class="mb-3">
             <h2 class="section-heading" id="mealRulesHeading">Target harian & simulasi uang makan</h2>
-            <p class="section-caption">Atur limit dan jatah makan harian. Target hari kerja, akhir pekan, dan tanggal libur yang kamu tambahkan akan otomatis memperbarui biaya normal serta proyeksi akhir bulan.</p>
+            <p class="section-caption">Selisih limit di atas biaya normal menjadi bonus. Seluruh pengeluaran pada hari yang totalnya melewati target harian akan mengurangi bonus.</p>
           </div>
           <form method="post">
             <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
@@ -905,7 +928,7 @@ if ($selectedCategorySlug !== ''):
                       </div>
                       <button class="btn btn-outline-success" type="submit">Simpan perubahan</button>
                     </form>
-                    <form method="post" data-confirm-delete>
+                    <form method="post" data-confirm-delete data-confirm-message="Hapus tanggal hari libur ini?">
                       <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
                       <input type="hidden" name="action" value="delete_meal_holiday">
                       <input type="hidden" name="meal_holiday_date" value="<?= h($mealHolidayDate) ?>">
@@ -952,14 +975,22 @@ if ($selectedCategorySlug !== ''):
             </div>
             <div class="col-12 col-md-4">
               <article class="meal-metric h-100">
-                <span class="summary-label">Proyeksi akhir bulan</span>
-                <strong class="meal-metric-value"><?= h(rupiah($mealForecast)) ?></strong>
-                <span class="text-muted-small">Aktual sampai hari ini + target normal untuk sisa <?= h((string) max(0, $daysInMonth - (int) date('j'))) ?> hari</span>
-                <span class="<?= $mealForecastDifference >= 0 ? 'text-success' : 'text-danger' ?> small fw-semibold">
-                  <?= $mealForecastDifference >= 0
-                    ? '✅ Masih cukup · sisa ' . h(rupiah($mealForecastDifference))
-                    : '⚠️ Diprediksi kurang ' . h(rupiah(abs($mealForecastDifference))) ?>
-                </span>
+                <span class="summary-label">Bonus tersisa</span>
+                <strong class="meal-metric-value"><?= h(rupiah($mealBonusRemaining)) ?></strong>
+                <div class="progress meal-bonus-progress" role="progressbar"
+                  aria-label="Sisa bonus uang makan"
+                  aria-valuenow="<?= h((string) $mealBonusRemainingPercent) ?>"
+                  aria-valuemin="0" aria-valuemax="100">
+                  <div class="progress-bar bg-<?= h($mealBonusTone) ?>"
+                    style="width: <?= h((string) $mealBonusRemainingPercent) ?>%"></div>
+                </div>
+                <span class="badge rounded-pill text-bg-<?= h($mealBonusTone) ?> align-self-start"><?= h($mealBonusStatus) ?></span>
+                <span class="text-muted-small">Bonus awal: limit <?= h(rupiah($mealLimit)) ?> − biaya normal <?= h(rupiah($mealNormalMonthly)) ?> = <?= h(rupiah($mealBonusInitial)) ?>.</span>
+                <span class="text-muted-small">Seluruh belanja pada hari yang melewati target mengurangi bonus: <?= h(rupiah($mealBonusDeduction)) ?>; bonus terpakai <?= h(rupiah($mealBonusConsumed)) ?>.</span>
+                <span class="text-muted-small">Aman: lebih dari 50% · Sedang: 21–50% · Hampir habis: 20% atau kurang.</span>
+                <?php if ($mealBonusOverrun > 0): ?>
+                  <span class="text-danger small fw-semibold">Pengeluaran melampaui bonus sebesar <?= h(rupiah($mealBonusOverrun)) ?>.</span>
+                <?php endif; ?>
               </article>
             </div>
           </div>
@@ -1504,7 +1535,7 @@ endif;
         <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
           <div>
             <h2 class="section-heading">Anggaran kebutuhan</h2>
-            <p class="section-caption">Dana Uang Darurat otomatis berasal dari pemasukan Uang Saku bulan ini dikurangi total limit kebutuhan lainnya (minimum Rp0). Pengeluaran dibandingkan dengan dana yang tersedia; Makan dan Kendaraan juga menampilkan pengeluaran mingguan serta proyeksi akhir bulan.</p>
+            <p class="section-caption">Dana Uang Darurat otomatis berasal dari pemasukan Uang Saku bulan ini dikurangi total limit kebutuhan lainnya (minimum Rp0). Makan menampilkan sisa bonus harian; Kendaraan menampilkan pengeluaran mingguan serta proyeksi akhir bulan.</p>
           </div>
         </div>
         <div class="row g-3">
@@ -1533,7 +1564,12 @@ endif;
                 <div class="progress" role="progressbar" aria-label="Pemakaian anggaran <?= h($summary['label']) ?>" aria-valuenow="<?= h((string) $summary['barPercent']) ?>" aria-valuemin="0" aria-valuemax="100">
                   <div class="progress-bar bg-<?= h($summary['tone']) ?>" style="width: <?= h((string) $summary['barPercent']) ?>%"></div>
                 </div>
-                <?php if (in_array($summary['key'], ['makan', 'kendaraan'], true)): ?>
+                <?php if ($summary['key'] === 'makan'): ?>
+                  <div class="forecast-note">
+                    <span>Bonus tersisa: <strong class="<?= $mealBonusTone === 'warning' ? 'text-warning-emphasis' : 'text-' . h($mealBonusTone) ?>"><?= h(rupiah($mealBonusRemaining)) ?></strong></span>
+                    <span class="badge rounded-pill text-bg-<?= h($mealBonusTone) ?> align-self-start"><?= h($mealBonusStatus) ?></span>
+                  </div>
+                <?php elseif ($summary['key'] === 'kendaraan'): ?>
                   <div class="forecast-note">
                     <span>Minggu ini: <strong><?= h(rupiah($summary['weeklySpent'])) ?></strong></span>
                     <span>Proyeksi akhir bulan: <strong class="<?= $summary['forecast'] > $summary['limit'] ? 'text-danger' : 'text-success' ?>"><?= h(rupiah($summary['forecast'])) ?></strong></span>

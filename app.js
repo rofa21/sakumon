@@ -337,7 +337,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.querySelectorAll("[data-confirm-delete]").forEach((form) => {
     form.addEventListener("submit", (event) => {
-      if (!window.confirm("Hapus transaksi ini? Tindakan ini tidak dapat dibatalkan.")) {
+      const message = form.dataset.confirmMessage || "Hapus transaksi ini? Tindakan ini tidak dapat dibatalkan.";
+      if (!window.confirm(message)) {
         event.preventDefault();
       }
     });

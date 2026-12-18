@@ -437,6 +437,10 @@ body {
   overflow-wrap: anywhere;
 }
 
+.meal-bonus-progress {
+  height: 9px;
+}
+
 .meal-holiday-row,
 .meal-holiday-edit-form {
   display: flex;
