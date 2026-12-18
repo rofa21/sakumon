@@ -16,12 +16,14 @@ const EXPENSE_CATEGORIES = [
     'nafkah' => ['label' => 'Uang Nafkah', 'icon' => '💛', 'budget' => 1000000],
     'darurat' => ['label' => 'Uang Darurat', 'icon' => '🛡️', 'budget' => 0],
 ];
+const MEAL_HOLIDAY_TARGET = 16000;
 
 try {
     $database = db_connection();
     ensure_transaction_payment_method_schema($database);
     ensure_account_opening_balances_schema($database);
     ensure_meal_budget_rules_schema($database);
+    ensure_meal_holidays_schema($database);
     ensure_expense_category(
         $database,
         'domisili',
@@ -186,10 +188,35 @@ function indonesian_date(string $date): string
     return date('j', $timestamp) . ' ' . $months[(int) date('n', $timestamp)] . ' ' . date('Y', $timestamp);
 }
 
-function meal_target_for_date(string $date, int $weekdayTarget, int $weekendTarget): int
+function meal_target_for_date(
+    string $date,
+    int $weekdayTarget,
+    int $weekendTarget,
+    array $holidayDates = []
+): int
 {
     $dayOfWeek = (int) (new DateTimeImmutable($date))->format('N');
+    if ($dayOfWeek <= 5 && in_array($date, $holidayDates, true)) {
+        return MEAL_HOLIDAY_TARGET;
+    }
     return $dayOfWeek <= 5 ? $weekdayTarget : $weekendTarget;
+}
+
+function validate_meal_holiday_date(string $date): void
+{
+    $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+    $dateErrors = DateTimeImmutable::getLastErrors();
+    if ($parsedDate === false
+        || $parsedDate->format('Y-m-d') !== $date
+        || ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))) {
+        throw new InvalidArgumentException('Tanggal hari libur tidak valid.');
+    }
+    if ($parsedDate->format('Y-m') !== date('Y-m')) {
+        throw new InvalidArgumentException('Tanggal hari libur harus berada di bulan ini.');
+    }
+    if ((int) $parsedDate->format('N') > 5) {
+        throw new InvalidArgumentException('Tanggal hari libur tambahan hanya untuk hari kerja; Sabtu dan Minggu sudah dihitung sebagai akhir pekan.');
+    }
 }
 
 function redirect_back(): void
@@ -363,6 +390,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 return;
             }
 
+            if ($action === 'add_meal_holiday') {
+                $holidayDate = post_string('meal_holiday_date');
+                validate_meal_holiday_date($holidayDate);
+                if (in_array($holidayDate, $data['meal_holidays'], true)) {
+                    throw new InvalidArgumentException('Tanggal hari libur tersebut sudah ditambahkan.');
+                }
+                $data['meal_holidays'][] = $holidayDate;
+                sort($data['meal_holidays']);
+                return;
+            }
+
+            if ($action === 'update_meal_holiday') {
+                $originalDate = post_string('original_meal_holiday_date');
+                $updatedDate = post_string('updated_meal_holiday_date');
+                validate_meal_holiday_date($updatedDate);
+                $holidayIndex = array_search($originalDate, $data['meal_holidays'], true);
+                if ($holidayIndex === false) {
+                    throw new InvalidArgumentException('Tanggal hari libur tidak ditemukan atau sudah dihapus.');
+                }
+                if ($updatedDate !== $originalDate && in_array($updatedDate, $data['meal_holidays'], true)) {
+                    throw new InvalidArgumentException('Tanggal hari libur tersebut sudah ditambahkan.');
+                }
+                $data['meal_holidays'][$holidayIndex] = $updatedDate;
+                sort($data['meal_holidays']);
+                return;
+            }
+
+            if ($action === 'delete_meal_holiday') {
+                $holidayDate = post_string('meal_holiday_date');
+                $holidayIndex = array_search($holidayDate, $data['meal_holidays'], true);
+                if ($holidayIndex === false) {
+                    throw new InvalidArgumentException('Tanggal hari libur tidak ditemukan atau sudah dihapus.');
+                }
+                unset($data['meal_holidays'][$holidayIndex]);
+                $data['meal_holidays'] = array_values($data['meal_holidays']);
+                return;
+            }
+
             throw new InvalidArgumentException('Aksi yang diminta tidak dikenali.');
         });
 
@@ -372,6 +437,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $successMessage = 'Transaksi berhasil diperbarui.';
         } elseif ($action === 'update_opening_balances') {
             $successMessage = 'Saldo awal bank dan cash berhasil diperbarui.';
+        } elseif ($action === 'add_meal_holiday') {
+            $successMessage = 'Tanggal hari libur berhasil ditambahkan.';
+        } elseif ($action === 'update_meal_holiday') {
+            $successMessage = 'Tanggal hari libur berhasil diperbarui.';
+        } elseif ($action === 'delete_meal_holiday') {
+            $successMessage = 'Tanggal hari libur berhasil dihapus.';
         } else {
             $successMessage = 'Perubahan berhasil disimpan.';
         }
@@ -504,9 +575,11 @@ usort($todayTransactions, static function ($a, $b): int {
 
 $mealWeekdayTarget = (int) $data['meal_targets']['weekday'];
 $mealWeekendTarget = (int) $data['meal_targets']['weekend'];
+$mealHolidayDates = $data['meal_holidays'];
 $mealLimit = (int) ($budgets['makan'] ?? 0);
 $mealWeekdayCount = 0;
 $mealWeekendCount = 0;
+$mealHolidayCount = 0;
 $mealNormalMonthly = 0;
 $mealRemainingNormal = 0;
 for ($day = 1; $day <= $daysInMonth; $day++) {
@@ -517,7 +590,11 @@ for ($day = 1; $day <= $daysInMonth; $day++) {
         $mealWeekendCount++;
     }
 
-    $dayTarget = meal_target_for_date($mealDate, $mealWeekdayTarget, $mealWeekendTarget);
+    $dayTarget = meal_target_for_date($mealDate, $mealWeekdayTarget, $mealWeekendTarget, $mealHolidayDates);
+    if ((int) (new DateTimeImmutable($mealDate))->format('N') <= 5
+        && in_array($mealDate, $mealHolidayDates, true)) {
+        $mealHolidayCount++;
+    }
     $mealNormalMonthly += $dayTarget;
     if ($day > (int) date('j')) {
         $mealRemainingNormal += $dayTarget;
@@ -539,7 +616,7 @@ foreach ($monthTransactions as $transaction) {
 
 krsort($mealSpentByDay);
 $mealSpentToday = (int) ($mealSpentByDay[$today] ?? 0);
-$mealTodayTarget = meal_target_for_date($today, $mealWeekdayTarget, $mealWeekendTarget);
+$mealTodayTarget = meal_target_for_date($today, $mealWeekdayTarget, $mealWeekendTarget, $mealHolidayDates);
 $mealTodayOverTarget = max(0, $mealSpentToday - $mealTodayTarget);
 $mealForecast = $mealSpent + $mealRemainingNormal;
 $mealForecastDifference = $mealLimit - $mealForecast;
@@ -548,7 +625,7 @@ $mealOverTargetDays = 0;
 $mealOverTargetAmount = 0;
 $mealDailyBreakdown = [];
 foreach ($mealSpentByDay as $mealDate => $mealDaySpent) {
-    $mealDayTarget = meal_target_for_date($mealDate, $mealWeekdayTarget, $mealWeekendTarget);
+    $mealDayTarget = meal_target_for_date($mealDate, $mealWeekdayTarget, $mealWeekendTarget, $mealHolidayDates);
     $mealDayOverTarget = max(0, $mealDaySpent - $mealDayTarget);
     if ($mealDayOverTarget > 0) {
         $mealOverTargetDays++;
@@ -769,7 +846,7 @@ if ($selectedCategorySlug !== ''):
         <section class="card-soft table-card mb-4" aria-labelledby="mealRulesHeading">
           <div class="mb-3">
             <h2 class="section-heading" id="mealRulesHeading">Target harian & simulasi uang makan</h2>
-            <p class="section-caption">Atur limit dan jatah makan harian. Target hari kerja dan akhir pekan akan dipakai untuk menghitung biaya normal serta proyeksi akhir bulan.</p>
+            <p class="section-caption">Atur limit dan jatah makan harian. Target hari kerja, akhir pekan, dan tanggal libur yang kamu tambahkan akan otomatis memperbarui biaya normal serta proyeksi akhir bulan.</p>
           </div>
           <form method="post">
             <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
@@ -789,17 +866,71 @@ if ($selectedCategorySlug !== ''):
               </div>
             </div>
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
-              <span class="text-muted-small">Periode otomatis: <?= h((string) $daysInMonth) ?> hari · <?= h((string) $mealWeekdayCount) ?> hari kerja · <?= h((string) $mealWeekendCount) ?> hari akhir pekan</span>
+              <span class="text-muted-small">Periode otomatis: <?= h((string) $daysInMonth) ?> hari · <?= h((string) $mealWeekdayCount) ?> hari kerja · <?= h((string) $mealWeekendCount) ?> hari akhir pekan · <?= h((string) $mealHolidayCount) ?> hari libur tambahan</span>
               <button class="btn btn-success" type="submit">Simpan target</button>
             </div>
           </form>
+
+          <div class="mt-4">
+            <div class="mb-3">
+              <h3 class="section-heading">Hari libur bulan ini</h3>
+              <p class="section-caption">Tambahkan tanggal libur di hari kerja; target hari tersebut otomatis menjadi <?= h(rupiah(MEAL_HOLIDAY_TARGET)) ?>. Sabtu dan Minggu sudah dihitung sebagai akhir pekan.</p>
+            </div>
+            <form method="post" class="row g-2 align-items-end">
+              <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
+              <input type="hidden" name="action" value="add_meal_holiday">
+              <div class="col-12 col-md-6">
+                <label class="form-label" for="mealHolidayDate">Tanggal libur</label>
+                <input class="form-control" type="date" id="mealHolidayDate" name="meal_holiday_date"
+                  min="<?= h($monthKey . '-01') ?>" max="<?= h(sprintf('%s-%02d', $monthKey, $daysInMonth)) ?>" required>
+              </div>
+              <div class="col-12 col-md-auto">
+                <button class="btn btn-outline-success" type="submit">Tambah tanggal libur</button>
+              </div>
+            </form>
+            <?php if ($mealHolidayDates): ?>
+              <div class="d-grid gap-2 mt-3">
+                <?php foreach ($mealHolidayDates as $mealHolidayDate): ?>
+                  <?php $mealHolidayInputId = 'mealHolidayEdit' . str_replace('-', '', $mealHolidayDate); ?>
+                  <div class="meal-holiday-row">
+                    <form method="post" class="meal-holiday-edit-form">
+                      <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
+                      <input type="hidden" name="action" value="update_meal_holiday">
+                      <input type="hidden" name="original_meal_holiday_date" value="<?= h($mealHolidayDate) ?>">
+                      <div class="flex-grow-1">
+                        <label class="visually-hidden" for="<?= h($mealHolidayInputId) ?>">Ubah tanggal libur</label>
+                        <input class="form-control" type="date" id="<?= h($mealHolidayInputId) ?>" name="updated_meal_holiday_date"
+                          min="<?= h($monthKey . '-01') ?>" max="<?= h(sprintf('%s-%02d', $monthKey, $daysInMonth)) ?>"
+                          value="<?= h($mealHolidayDate) ?>" required>
+                      </div>
+                      <button class="btn btn-outline-success" type="submit">Simpan perubahan</button>
+                    </form>
+                    <form method="post" data-confirm-delete>
+                      <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
+                      <input type="hidden" name="action" value="delete_meal_holiday">
+                      <input type="hidden" name="meal_holiday_date" value="<?= h($mealHolidayDate) ?>">
+                      <button class="btn btn-outline-danger" type="submit">Hapus</button>
+                    </form>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+            <?php else: ?>
+              <div class="empty-state mt-3">Belum ada tanggal libur tambahan untuk bulan ini.</div>
+            <?php endif; ?>
+          </div>
 
           <div class="row g-3 mt-1" aria-label="Hasil simulasi uang makan">
             <div class="col-12 col-md-4">
               <article class="meal-metric h-100">
                 <span class="summary-label">Biaya normal satu bulan</span>
                 <strong class="meal-metric-value"><?= h(rupiah($mealNormalMonthly)) ?></strong>
-                <span class="text-muted-small"><?= h(rupiah($mealWeekdayTarget)) ?> × <?= h((string) $mealWeekdayCount) ?> hari kerja + <?= h(rupiah($mealWeekendTarget)) ?> × <?= h((string) $mealWeekendCount) ?> hari akhir pekan</span>
+                <span class="text-muted-small">
+                  <?= h(rupiah($mealWeekdayTarget)) ?> × <?= h((string) ($mealWeekdayCount - $mealHolidayCount)) ?> hari kerja
+                  <?php if ($mealHolidayCount > 0): ?>
+                    + <?= h(rupiah(MEAL_HOLIDAY_TARGET)) ?> × <?= h((string) $mealHolidayCount) ?> hari libur
+                  <?php endif; ?>
+                  + <?= h(rupiah($mealWeekendTarget)) ?> × <?= h((string) $mealWeekendCount) ?> hari akhir pekan
+                </span>
                 <span class="<?= $mealBaselineDifference >= 0 ? 'text-success' : 'text-danger' ?> small fw-semibold">
                   <?= $mealBaselineDifference >= 0
                     ? 'Limit cukup ' . h(rupiah($mealBaselineDifference)) . ' di atas biaya normal'

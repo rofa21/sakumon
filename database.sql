@@ -57,6 +57,12 @@ CREATE TABLE IF NOT EXISTS meal_budget_rules (
   PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS meal_holidays (
+  holiday_date DATE NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (holiday_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS app_migrations (
   migration_key VARCHAR(100) NOT NULL,
   details VARCHAR(255) NOT NULL DEFAULT '',

@@ -437,6 +437,30 @@ body {
   overflow-wrap: anywhere;
 }
 
+.meal-holiday-row,
+.meal-holiday-edit-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.meal-holiday-edit-form {
+  flex: 1;
+}
+
+@media (max-width: 575.98px) {
+  .meal-holiday-row,
+  .meal-holiday-edit-form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .meal-holiday-edit-form > div,
+  .meal-holiday-row > form {
+    width: 100%;
+  }
+}
+
 .expense-chart-wrap {
   position: relative;
   max-width: 700px;

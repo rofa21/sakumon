@@ -99,6 +99,17 @@ function ensure_meal_budget_rules_schema(PDO $connection): void
     );
 }
 
+function ensure_meal_holidays_schema(PDO $connection): void
+{
+    $connection->exec(
+        'CREATE TABLE IF NOT EXISTS meal_holidays (
+           holiday_date DATE NOT NULL,
+           created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+           PRIMARY KEY (holiday_date)
+         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
+}
+
 function ensure_expense_category(
     PDO $connection,
     string $slug,
@@ -325,6 +336,17 @@ function load_sakumon_data(PDO $connection): array
         throw new RuntimeException('Aturan target harian uang makan belum tersedia.');
     }
 
+    $monthStart = date('Y-m-01');
+    $nextMonthStart = (new DateTimeImmutable($monthStart))->modify('+1 month')->format('Y-m-01');
+    $mealHolidayRows = $connection->prepare(
+        'SELECT DATE_FORMAT(holiday_date, \'%Y-%m-%d\') AS holiday_date
+         FROM meal_holidays
+         WHERE holiday_date >= ? AND holiday_date < ?
+         ORDER BY holiday_date'
+    );
+    $mealHolidayRows->execute([$monthStart, $nextMonthStart]);
+    $mealHolidays = array_column($mealHolidayRows->fetchAll(), 'holiday_date');
+
     return [
         'transactions' => $transactions,
         'budgets' => $budgets,
@@ -333,6 +355,7 @@ function load_sakumon_data(PDO $connection): array
             'weekday' => (int) $mealTargets['weekday_amount'],
             'weekend' => (int) $mealTargets['weekend_amount'],
         ],
+        'meal_holidays' => $mealHolidays,
     ];
 }
 
@@ -366,6 +389,12 @@ function persist_sakumon_changes(PDO $connection, array $original, array $update
     );
     $updateMealTargets = $connection->prepare(
         'UPDATE meal_budget_rules SET weekday_amount = ?, weekend_amount = ? WHERE id = 1'
+    );
+    $insertMealHoliday = $connection->prepare(
+        'INSERT INTO meal_holidays (holiday_date) VALUES (?)'
+    );
+    $deleteMealHoliday = $connection->prepare(
+        'DELETE FROM meal_holidays WHERE holiday_date = ?'
     );
     $upsertOpeningBalance = $connection->prepare(
         'INSERT INTO account_opening_balances (account, amount) VALUES (?, ?)
@@ -450,6 +479,22 @@ function persist_sakumon_changes(PDO $connection, array $original, array $update
             ]);
             if ($updateMealTargets->rowCount() !== 1) {
                 throw new RuntimeException('Aturan target harian uang makan tidak dapat disimpan.');
+            }
+        }
+
+        $originalMealHolidays = array_fill_keys($original['meal_holidays'] ?? [], true);
+        $updatedMealHolidays = array_fill_keys($updated['meal_holidays'] ?? [], true);
+        foreach ($originalMealHolidays as $holidayDate => $_) {
+            if (!isset($updatedMealHolidays[$holidayDate])) {
+                $deleteMealHoliday->execute([$holidayDate]);
+                if ($deleteMealHoliday->rowCount() !== 1) {
+                    throw new InvalidArgumentException('Tanggal hari libur tidak ditemukan atau sudah dihapus.');
+                }
+            }
+        }
+        foreach ($updatedMealHolidays as $holidayDate => $_) {
+            if (!isset($originalMealHolidays[$holidayDate])) {
+                $insertMealHoliday->execute([$holidayDate]);
             }
         }
 
