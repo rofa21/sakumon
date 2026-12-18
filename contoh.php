@@ -440,6 +440,7 @@ foreach ($transactions as $transaction) {
         }
     }
 }
+$balance = $bankBalance + $cashBalance;
 
 $weekStart = (new DateTimeImmutable($today))->modify('monday this week')->format('Y-m-d');
 $weeklySpendingByCategory = [];
