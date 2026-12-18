@@ -901,14 +901,14 @@ if ($selectedCategorySlug !== ''):
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
   </div>
   <div class="offcanvas-body p-2">
-    <a class="side-link text-dark" href="contoh.php#dashboard">🏠 Dashboard</a>
-    <a class="side-link text-dark" href="transaksi.php">📋 Transaksi</a>
+    <a class="side-link" href="contoh.php#dashboard">🏠 Dashboard</a>
+    <a class="side-link" href="transaksi.php">📋 Transaksi</a>
     <?php foreach (EXPENSE_CATEGORIES as $key => $category): ?>
-      <a class="side-link text-dark <?= $key === $selectedCategorySlug ? 'active' : '' ?>" href="kebutuhan.php?kategori=<?= h($key) ?>">
+      <a class="side-link <?= $key === $selectedCategorySlug ? 'active' : '' ?>" href="kebutuhan.php?kategori=<?= h($key) ?>">
         <?= h($category['icon']) ?> <?= h($category['label']) ?>
       </a>
     <?php endforeach; ?>
-    <?php render_logout_form($csrfToken, 'btn btn-outline-danger w-100 mt-3'); ?>
+    <?php render_logout_form($csrfToken, 'btn btn-outline-light w-100 mt-3'); ?>
   </div>
 </div>
 
@@ -1032,7 +1032,7 @@ if ($isTransactionPage):
 
       <section class="row g-3 mb-4" aria-label="Ringkasan saldo">
         <div class="col-12 col-md-4">
-          <article class="card-soft summary-card h-100">
+          <article class="card-soft summary-card total-balance-card h-100">
             <div class="summary-label">Saldo saat ini</div>
             <div class="summary-value"><?= h(rupiah($balance)) ?></div>
             <div class="summary-note">Total uang di bank dan cash</div>
@@ -1181,13 +1181,13 @@ if ($isTransactionPage):
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
   </div>
   <div class="offcanvas-body p-2">
-    <a class="side-link text-dark" href="contoh.php#dashboard">🏠 Dashboard</a>
-    <a class="side-link text-dark active" href="transaksi.php">📋 Transaksi</a>
+    <a class="side-link" href="contoh.php#dashboard">🏠 Dashboard</a>
+    <a class="side-link active" href="transaksi.php">📋 Transaksi</a>
     <div class="side-label">Kebutuhanku</div>
     <?php foreach (EXPENSE_CATEGORIES as $key => $category): ?>
-      <a class="side-link text-dark" href="kebutuhan.php?kategori=<?= h($key) ?>"><?= h($category['icon']) ?> <?= h($category['label']) ?></a>
+      <a class="side-link" href="kebutuhan.php?kategori=<?= h($key) ?>"><?= h($category['icon']) ?> <?= h($category['label']) ?></a>
     <?php endforeach; ?>
-    <?php render_logout_form($csrfToken, 'btn btn-outline-danger w-100 mt-3'); ?>
+    <?php render_logout_form($csrfToken, 'btn btn-outline-light w-100 mt-3'); ?>
   </div>
 </div>
 
@@ -1291,7 +1291,7 @@ endif;
 
       <section class="row g-3 mb-4 dashboard-summary" aria-label="Ringkasan keuangan">
         <div class="col-12 col-sm-6 col-xl-3">
-          <article class="card-soft summary-card">
+          <article class="card-soft summary-card total-balance-card">
             <div class="d-flex justify-content-between align-items-start">
               <div>
                 <div class="summary-label">Saldo saat ini</div>
@@ -1471,14 +1471,14 @@ endif;
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
   </div>
   <div class="offcanvas-body p-2">
-    <a class="side-link text-dark" href="contoh.php#dashboard">🏠 Dashboard</a>
-    <a class="side-link text-dark" href="contoh.php#anggaran">🎯 Anggaran</a>
-    <a class="side-link text-dark" href="transaksi.php">📋 Transaksi</a>
+    <a class="side-link" href="contoh.php#dashboard">🏠 Dashboard</a>
+    <a class="side-link" href="contoh.php#anggaran">🎯 Anggaran</a>
+    <a class="side-link" href="transaksi.php">📋 Transaksi</a>
     <div class="side-label">Kebutuhanku</div>
     <?php foreach (EXPENSE_CATEGORIES as $key => $category): ?>
-      <a class="side-link text-dark" href="kebutuhan.php?kategori=<?= h($key) ?>"><?= h($category['icon']) ?> <?= h($category['label']) ?></a>
+      <a class="side-link" href="kebutuhan.php?kategori=<?= h($key) ?>"><?= h($category['icon']) ?> <?= h($category['label']) ?></a>
     <?php endforeach; ?>
-    <?php render_logout_form($csrfToken, 'btn btn-outline-danger w-100 mt-3'); ?>
+    <?php render_logout_form($csrfToken, 'btn btn-outline-light w-100 mt-3'); ?>
   </div>
 </div>
 

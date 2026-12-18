@@ -257,7 +257,7 @@ body {
   box-shadow: 0 17px 38px rgba(27, 55, 45, .09);
 }
 
-.dashboard-summary > div:first-child .summary-card {
+.total-balance-card {
   border-color: var(--sidebar);
   background:
     radial-gradient(circle at 100% 0%, rgba(211, 239, 131, .18), transparent 12rem),
@@ -265,16 +265,16 @@ body {
   color: #f6fbf3;
 }
 
-.dashboard-summary > div:first-child .summary-label,
-.dashboard-summary > div:first-child .summary-note {
+.total-balance-card .summary-label,
+.total-balance-card .summary-note {
   color: #b7ccc0;
 }
 
-.dashboard-summary > div:first-child .summary-value {
+.total-balance-card .summary-value {
   color: #fff;
 }
 
-.dashboard-summary > div:first-child .summary-icon {
+.total-balance-card .summary-icon {
   color: var(--sidebar-deep);
   background: var(--lime);
 }
@@ -606,11 +606,28 @@ body {
 }
 
 .offcanvas .side-link {
-  color: var(--ink);
+  color: #cadbd1;
 }
 
 .offcanvas .side-link.active {
-  color: #fff;
+  color: #e7f5c2;
+}
+
+.offcanvas .side-label {
+  color: #8eaaa0;
+}
+
+.offcanvas .offcanvas-header {
+  border-bottom: 1px solid rgba(232, 244, 234, .12);
+}
+
+.offcanvas .offcanvas-title {
+  color: #f7fbf5;
+}
+
+.offcanvas .btn-close {
+  filter: invert(1);
+  opacity: .8;
 }
 
 .empty-state {
@@ -703,7 +720,8 @@ body {
 }
 
 .offcanvas {
-  background: var(--surface);
+  background: linear-gradient(165deg, var(--sidebar), var(--sidebar-deep));
+  color: #d6e4dc;
 }
 
 ::placeholder {
