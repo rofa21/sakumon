@@ -311,7 +311,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ? filter_var($rawAmount, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 999999999999]])
                     : false;
                 if ($category === 'darurat') {
-                    throw new InvalidArgumentException('Limit Uang Darurat dihitung otomatis dari sisa saldo.');
+                    throw new InvalidArgumentException('Dana Uang Darurat dihitung otomatis dari sisa pemasukan Uang Saku.');
                 }
                 if (!array_key_exists($category, EXPENSE_CATEGORIES) || $amount === false) {
                     throw new InvalidArgumentException('Kategori atau jumlah anggaran tidak valid.');
@@ -489,7 +489,7 @@ foreach ($budgets as $categoryKey => $categoryLimit) {
         $otherNeedsLimitTotal += (int) $categoryLimit;
     }
 }
-$emergencyBudget = max(0, $balance - $otherNeedsLimitTotal);
+$emergencyBudget = max(0, $incomeThisMonth - $otherNeedsLimitTotal);
 $budgets['darurat'] = $emergencyBudget;
 $emergencySpent = $spendingByCategory['Uang Darurat'] ?? 0;
 $emergencyReserve = max(0, $emergencyBudget - $emergencySpent);
@@ -703,11 +703,13 @@ if ($selectedCategorySlug !== ''):
           <div>
             <p class="section-caption mb-1"><a href="contoh.php#dashboard">Dashboard</a> / Kebutuhanku</p>
             <h1 class="page-title"><?= h($selectedCategory['label']) ?></h1>
-            <p class="page-subtitle">Rincian limit dan transaksi bulan <?= h($monthTitle) ?>.</p>
+            <p class="page-subtitle"><?= $selectedCategory['key'] === 'darurat'
+              ? 'Dana darurat berasal dari sisa pemasukan Uang Saku setelah limit kebutuhan lain dikurangi.'
+              : 'Rincian limit dan transaksi bulan ' . h($monthTitle) . '.' ?></p>
           </div>
         </div>
         <?php if ($selectedCategory['key'] === 'darurat'): ?>
-          <span class="badge rounded-pill text-bg-success align-self-center">Limit otomatis</span>
+          <span class="badge rounded-pill text-bg-success align-self-center">Dana sisa otomatis</span>
         <?php elseif ($selectedCategory['key'] !== 'makan'): ?>
           <button class="btn btn-success" type="button"
             data-bs-toggle="modal" data-bs-target="#budgetModal"
@@ -721,26 +723,41 @@ if ($selectedCategorySlug !== ''):
 
       <section class="card-soft table-card mb-4">
         <div class="mb-2">
-          <h2 class="section-heading">Ringkasan kebutuhan</h2>
-          <p class="section-caption">Persentase limit yang sudah terpakai bulan ini.</p>
+          <h2 class="section-heading"><?= $selectedCategory['key'] === 'darurat' ? 'Pemakaian uang darurat' : 'Ringkasan kebutuhan' ?></h2>
+          <p class="section-caption"><?= $selectedCategory['key'] === 'darurat'
+            ? 'Garis bergerak dari kiri ke kanan sesuai dana darurat yang sudah digunakan.'
+            : 'Persentase limit yang sudah terpakai bulan ini.' ?></p>
         </div>
         <div class="budget-usage-chart-wrap">
-          <canvas id="budgetUsageChart"
-            data-used-percent="<?= h((string) $selectedChartUsedPercent) ?>"
-            data-remaining-percent="<?= h((string) $selectedChartRemainingPercent) ?>"
-            data-actual-percent="<?= h((string) $selectedCategory['percent']) ?>"
-            data-color="<?= $selectedCategory['tone'] === 'danger' ? '#ef4444' : ($selectedCategory['tone'] === 'warning' ? '#f59e0b' : '#15966a') ?>"
-            role="img"
-            aria-label="Grafik persentase limit <?= h($selectedCategory['label']) ?> yang terpakai"></canvas>
-          <div class="budget-usage-center" aria-hidden="true">
-            <strong><?= h((string) $selectedCategory['percent']) ?>%</strong>
-            <span>terpakai</span>
-          </div>
+          <?php if ($selectedCategory['key'] === 'darurat'): ?>
+            <div class="emergency-usage-summary">
+              <strong><?= h((string) $selectedCategory['percent']) ?>%</strong>
+              <span>uang darurat terpakai</span>
+              <div class="progress" role="progressbar" aria-label="Pemakaian dana darurat" aria-valuenow="<?= h((string) $selectedCategory['barPercent']) ?>" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar bg-<?= h($selectedCategory['tone']) ?>" style="width: <?= h((string) $selectedCategory['barPercent']) ?>%"></div>
+              </div>
+              <span><?= h(rupiah($selectedCategory['spent'])) ?> dari <?= h(rupiah($selectedCategory['limit'])) ?></span>
+            </div>
+          <?php else: ?>
+            <canvas id="budgetUsageChart"
+              data-used-percent="<?= h((string) $selectedChartUsedPercent) ?>"
+              data-remaining-percent="<?= h((string) $selectedChartRemainingPercent) ?>"
+              data-actual-percent="<?= h((string) $selectedCategory['percent']) ?>"
+              data-color="<?= $selectedCategory['tone'] === 'danger' ? '#ef4444' : ($selectedCategory['tone'] === 'warning' ? '#f59e0b' : '#15966a') ?>"
+              role="img"
+              aria-label="Grafik persentase limit <?= h($selectedCategory['label']) ?> yang terpakai"></canvas>
+            <div class="budget-usage-center" aria-hidden="true">
+              <strong><?= h((string) $selectedCategory['percent']) ?>%</strong>
+              <span>terpakai</span>
+            </div>
+          <?php endif; ?>
         </div>
         <div class="budget-amount-summary">
-          <div><span>Limit bulan ini</span><strong><?= h(rupiah($selectedCategory['limit'])) ?></strong></div>
+          <div><span><?= $selectedCategory['key'] === 'darurat' ? 'Dana darurat tersedia' : 'Limit bulan ini' ?></span><strong><?= h(rupiah($selectedCategory['limit'])) ?></strong></div>
           <div><span>Terpakai</span><strong><?= h(rupiah($selectedCategory['spent'])) ?></strong></div>
-          <div><span><?= $selectedCategory['remaining'] >= 0 ? 'Sisa limit' : 'Melebihi limit' ?></span><strong class="<?= $selectedCategory['remaining'] < 0 ? 'text-danger' : '' ?>"><?= h(rupiah(abs($selectedCategory['remaining']))) ?></strong></div>
+          <div><span><?= $selectedCategory['key'] === 'darurat'
+            ? ($selectedCategory['remaining'] >= 0 ? 'Dana darurat tersisa' : 'Melebihi dana darurat')
+            : ($selectedCategory['remaining'] >= 0 ? 'Sisa limit' : 'Melebihi limit') ?></span><strong class="<?= $selectedCategory['remaining'] < 0 ? 'text-danger' : '' ?>"><?= h(rupiah(abs($selectedCategory['remaining']))) ?></strong></div>
         </div>
         <?php if (in_array($selectedCategory['key'], ['makan', 'kendaraan'], true)): ?>
           <div class="forecast-note text-center mt-3">
@@ -1356,7 +1373,7 @@ endif;
         <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
           <div>
             <h2 class="section-heading">Anggaran kebutuhan</h2>
-            <p class="section-caption">Limit Uang Darurat otomatis dihitung dari saldo saat ini (Bank + Cash) dikurangi total limit kebutuhan lainnya. Pengeluaran dibandingkan dengan limit; Makan dan Kendaraan juga menampilkan pengeluaran mingguan serta proyeksi akhir bulan.</p>
+            <p class="section-caption">Dana Uang Darurat otomatis berasal dari pemasukan Uang Saku bulan ini dikurangi total limit kebutuhan lainnya (minimum Rp0). Pengeluaran dibandingkan dengan dana yang tersedia; Makan dan Kendaraan juga menampilkan pengeluaran mingguan serta proyeksi akhir bulan.</p>
           </div>
         </div>
         <div class="row g-3">
@@ -1368,9 +1385,12 @@ endif;
                   <div class="flex-grow-1 min-w-0">
                     <div class="budget-title"><?= h($summary['label']) ?></div>
                     <div class="budget-numbers"><?= h(rupiah($summary['spent'])) ?> / <?= h(rupiah($summary['limit'])) ?></div>
+                    <?php if ($summary['key'] === 'darurat'): ?>
+                      <div class="text-muted-small">Terpakai / dana sisa Uang Saku</div>
+                    <?php endif; ?>
                   </div>
                   <?php if ($summary['key'] === 'darurat'): ?>
-                    <span class="badge rounded-pill text-bg-success">Otomatis</span>
+                    <span class="badge rounded-pill text-bg-success">Dana sisa</span>
                   <?php else: ?>
                     <button class="btn btn-sm btn-light border" type="button" aria-label="Atur anggaran <?= h($summary['label']) ?>"
                       data-bs-toggle="modal" data-bs-target="#budgetModal"
@@ -1392,7 +1412,9 @@ endif;
                   </div>
                 <?php endif; ?>
                 <div class="budget-footer">
-                  <span><?= $summary['remaining'] >= 0 ? 'Sisa ' . h(rupiah($summary['remaining'])) : 'Lebih ' . h(rupiah(abs($summary['remaining']))) ?></span>
+                  <span><?= $summary['key'] === 'darurat'
+                    ? ($summary['remaining'] >= 0 ? 'Dana tersisa ' . h(rupiah($summary['remaining'])) : 'Melebihi dana ' . h(rupiah(abs($summary['remaining']))))
+                    : ($summary['remaining'] >= 0 ? 'Sisa ' . h(rupiah($summary['remaining'])) : 'Lebih ' . h(rupiah(abs($summary['remaining'])))) ?></span>
                   <span class="badge rounded-pill text-bg-<?= h($summary['tone']) ?>"><?= h($summary['status']) ?> · <?= h((string) $summary['percent']) ?>%</span>
                 </div>
               </article>

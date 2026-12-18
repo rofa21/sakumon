@@ -451,6 +451,33 @@ body {
   margin: 0 auto;
 }
 
+.emergency-usage-summary {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.emergency-usage-summary strong {
+  color: var(--green);
+  font-size: clamp(34px, 8vw, 48px);
+  font-weight: 780;
+  line-height: 1;
+}
+
+.emergency-usage-summary > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.emergency-usage-summary .progress {
+  height: 14px;
+}
+
 .budget-usage-center {
   position: absolute;
   top: 41%;
