@@ -72,7 +72,7 @@ INSERT INTO categories (slug, name, type, icon, default_limit_amount) VALUES
   ('hutang', 'Uang Hutang / Cicilan', 'expense', '🧾', 500000),
   ('domisili', 'Uang Domisili', 'expense', '🏠', 0),
   ('nafkah', 'Uang Nafkah', 'expense', '💛', 1000000),
-  ('darurat', 'Uang Darurat', 'expense', '🛡️', 500000),
+  ('darurat', 'Uang Darurat', 'expense', '🛡️', 0),
   ('lainnya', 'Lainnya', 'expense', '📦', 0)
 ON DUPLICATE KEY UPDATE
   name = VALUES(name),
