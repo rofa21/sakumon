@@ -525,6 +525,7 @@ foreach ($categorySummary as $summary) {
 $monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 $dateTitle = date('j') . ' ' . $monthNames[(int) date('n') - 1] . ' ' . date('Y');
 $monthTitle = $monthNames[(int) date('n') - 1] . ' ' . date('Y');
+$assetVersion = (string) filemtime(__DIR__ . DIRECTORY_SEPARATOR . 'app.css');
 $selectedCategorySlug = isset($_GET['kategori']) && is_string($_GET['kategori']) ? $_GET['kategori'] : '';
 
 if ($selectedCategorySlug !== ''):
@@ -554,7 +555,7 @@ if ($selectedCategorySlug !== ''):
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= h($selectedCategory['label']) ?> — SakuMon</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="app.css" rel="stylesheet">
+  <link href="app.css?v=<?= h($assetVersion) ?>" rel="stylesheet">
 </head>
 <body>
 <div class="app-shell d-flex">
@@ -865,7 +866,7 @@ if ($isTransactionPage):
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Transaksi — SakuMon</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="app.css" rel="stylesheet">
+  <link href="app.css?v=<?= h($assetVersion) ?>" rel="stylesheet">
 </head>
 <body>
 <div class="app-shell d-flex">
@@ -1079,7 +1080,7 @@ endif;
   <meta name="description" content="Dashboard untuk mencatat dan memantau uang saku, anggaran, serta transaksi.">
   <title>SakuMon — Dashboard Uang Saku</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="app.css" rel="stylesheet">
+  <link href="app.css?v=<?= h($assetVersion) ?>" rel="stylesheet">
 </head>
 <body>
 <div class="app-shell d-flex">
