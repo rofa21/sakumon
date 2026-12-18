@@ -330,6 +330,11 @@ function persist_sakumon_changes(PDO $connection, array $original, array $update
     $insertTransaction = $connection->prepare(
         'INSERT INTO transactions (category_id, amount, payment_method, occurred_at, description) VALUES (?, ?, ?, ?, ?)'
     );
+    $updateTransaction = $connection->prepare(
+        'UPDATE transactions
+         SET category_id = ?, amount = ?, payment_method = ?, occurred_at = ?, description = ?
+         WHERE id = ?'
+    );
     $upsertBudget = $connection->prepare(
         'INSERT INTO monthly_budgets (category_id, month_start, limit_amount)
          SELECT id, ?, ? FROM categories WHERE slug = ? AND type = \'expense\' AND is_active = 1
@@ -352,6 +357,36 @@ function persist_sakumon_changes(PDO $connection, array $original, array $update
 
         foreach ($updatedTransactions as $id => $transaction) {
             if (isset($originalTransactions[$id])) {
+                $originalTransaction = $originalTransactions[$id];
+                $fields = ['type', 'payment_method', 'category', 'description', 'amount', 'date', 'time'];
+                $changed = false;
+                foreach ($fields as $field) {
+                    if (($transaction[$field] ?? null) !== ($originalTransaction[$field] ?? null)) {
+                        $changed = true;
+                        break;
+                    }
+                }
+                if (!$changed) {
+                    continue;
+                }
+
+                $categoryQuery->execute([$transaction['category'], $transaction['type']]);
+                $categoryId = $categoryQuery->fetchColumn();
+                if ($categoryId === false) {
+                    throw new InvalidArgumentException('Kategori transaksi tidak ditemukan.');
+                }
+
+                $updateTransaction->execute([
+                    (int) $categoryId,
+                    (int) $transaction['amount'],
+                    $transaction['payment_method'],
+                    $transaction['date'] . ' ' . $transaction['time'] . ':00',
+                    $transaction['description'],
+                    $id,
+                ]);
+                if ($updateTransaction->rowCount() !== 1) {
+                    throw new InvalidArgumentException('Transaksi tidak ditemukan atau perubahan tidak tersimpan.');
+                }
                 continue;
             }
 

@@ -246,8 +246,11 @@ document.addEventListener("DOMContentLoaded", () => {
     categoryOptions.forEach((option) => {
       option.hidden = option.dataset.type !== type;
     });
+    const selectedOption = categoryOptions.find((option) => (
+      option.value === categorySelect.value && option.dataset.type === type
+    ));
     const firstAvailable = categoryOptions.find((option) => option.dataset.type === type);
-    if (firstAvailable) categorySelect.value = firstAvailable.value;
+    if (!selectedOption && firstAvailable) categorySelect.value = firstAvailable.value;
   };
 
   if (transactionType && categorySelect) {

@@ -118,6 +118,58 @@ function post_string(string $key): string
     return is_string($value) ? $value : '';
 }
 
+function transaction_fields_from_post(): array
+{
+    $type = post_string('type');
+    $paymentMethod = post_string('payment_method');
+    $category = trim(post_string('category'));
+    $description = trim(post_string('description'));
+    $rawAmount = $_POST['amount'] ?? null;
+    $amount = is_string($rawAmount) || is_int($rawAmount)
+        ? filter_var($rawAmount, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 999999999999]])
+        : false;
+    $date = post_string('date');
+    $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+    $dateErrors = DateTimeImmutable::getLastErrors();
+    $validDate = $parsedDate !== false
+        && $parsedDate->format('Y-m-d') === $date
+        && ($dateErrors === false || ($dateErrors['warning_count'] === 0 && $dateErrors['error_count'] === 0));
+    $time = post_string('time');
+    $parsedTime = DateTimeImmutable::createFromFormat('!H:i', $time);
+    $timeErrors = DateTimeImmutable::getLastErrors();
+    $validTime = $parsedTime !== false
+        && $parsedTime->format('H:i') === $time
+        && ($timeErrors === false || ($timeErrors['warning_count'] === 0 && $timeErrors['error_count'] === 0));
+    $descriptionLength = preg_match_all('/./us', $description);
+
+    $validExpenseCategories = array_column(EXPENSE_CATEGORIES, 'label');
+    $validCategories = $type === 'income'
+        ? ['Uang Saku']
+        : array_merge($validExpenseCategories, ['Lainnya']);
+
+    if (!in_array($type, ['income', 'expense'], true)
+        || !in_array($paymentMethod, ['cash', 'bank'], true)
+        || !in_array($category, $validCategories, true)
+        || $amount === false
+        || $description === ''
+        || $descriptionLength === false
+        || $descriptionLength > 120
+        || !$validDate
+        || !$validTime) {
+        throw new InvalidArgumentException('Periksa kembali jenis, sumber dana, kategori, tanggal, waktu, jumlah, dan keterangan transaksi.');
+    }
+
+    return [
+        'type' => $type,
+        'payment_method' => $paymentMethod,
+        'category' => $category,
+        'description' => $description,
+        'amount' => (int) $amount,
+        'date' => $date,
+        'time' => $time,
+    ];
+}
+
 function rupiah(int $amount): string
 {
     return 'Rp ' . number_format($amount, 0, ',', '.');
@@ -163,58 +215,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $action = post_string('action');
     $deletedTransactionCount = 0;
+    $requestFailed = false;
     try {
         $data = with_data_lock(function (&$data) use ($action, &$deletedTransactionCount): void {
             if ($action === 'add_transaction') {
-                $type = post_string('type');
-                $paymentMethod = post_string('payment_method');
-                $category = trim(post_string('category'));
-                $description = trim(post_string('description'));
-                $rawAmount = $_POST['amount'] ?? null;
-                $amount = is_string($rawAmount) || is_int($rawAmount)
-                    ? filter_var($rawAmount, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 999999999999]])
-                    : false;
-                $date = post_string('date');
-                $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
-                $dateErrors = DateTimeImmutable::getLastErrors();
-                $validDate = $parsedDate !== false
-                    && $parsedDate->format('Y-m-d') === $date
-                    && ($dateErrors === false || ($dateErrors['warning_count'] === 0 && $dateErrors['error_count'] === 0));
-                $time = post_string('time');
-                $parsedTime = DateTimeImmutable::createFromFormat('!H:i', $time);
-                $timeErrors = DateTimeImmutable::getLastErrors();
-                $validTime = $parsedTime !== false
-                    && $parsedTime->format('H:i') === $time
-                    && ($timeErrors === false || ($timeErrors['warning_count'] === 0 && $timeErrors['error_count'] === 0));
-                $descriptionLength = preg_match_all('/./us', $description);
+                $transaction = transaction_fields_from_post();
+                $transaction['id'] = bin2hex(random_bytes(8));
+                $data['transactions'][] = $transaction;
+                return;
+            }
 
-                $validExpenseCategories = array_column(EXPENSE_CATEGORIES, 'label');
-                $validCategories = $type === 'income'
-                    ? ['Uang Saku']
-                    : array_merge($validExpenseCategories, ['Lainnya']);
-
-                if (!in_array($type, ['income', 'expense'], true)
-                    || !in_array($paymentMethod, ['cash', 'bank'], true)
-                    || !in_array($category, $validCategories, true)
-                    || $amount === false
-                    || $description === ''
-                    || $descriptionLength === false
-                    || $descriptionLength > 120
-                    || !$validDate
-                    || !$validTime) {
-                    throw new InvalidArgumentException('Periksa kembali jenis, sumber dana, kategori, tanggal, waktu, jumlah, dan keterangan transaksi.');
+            if ($action === 'update_transaction') {
+                $transactionId = post_string('transaction_id');
+                if (!preg_match('/^[0-9]+$/D', $transactionId)) {
+                    throw new InvalidArgumentException('ID transaksi tidak valid.');
                 }
 
-                $data['transactions'][] = [
-                    'id' => bin2hex(random_bytes(8)),
-                    'type' => $type,
-                    'payment_method' => $paymentMethod,
-                    'category' => $category,
-                    'description' => $description,
-                    'amount' => (int) $amount,
-                    'date' => $date,
-                    'time' => $time,
-                ];
+                $updatedTransaction = transaction_fields_from_post();
+                $found = false;
+                foreach ($data['transactions'] as $index => $transaction) {
+                    if ((string) ($transaction['id'] ?? '') !== $transactionId) {
+                        continue;
+                    }
+
+                    $updatedTransaction['id'] = (string) $transaction['id'];
+                    $data['transactions'][$index] = $updatedTransaction;
+                    $found = true;
+                    break;
+                }
+                if (!$found) {
+                    throw new InvalidArgumentException('Transaksi tidak ditemukan atau sudah dihapus.');
+                }
                 return;
             }
 
@@ -316,12 +347,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $successMessage = $action === 'delete_transactions'
             ? $deletedTransactionCount . ' transaksi berhasil dihapus.'
-            : 'Perubahan berhasil disimpan.';
+            : ($action === 'update_transaction' ? 'Transaksi berhasil diperbarui.' : 'Perubahan berhasil disimpan.');
         $_SESSION['flash'] = ['type' => 'success', 'message' => $successMessage];
     } catch (InvalidArgumentException $exception) {
+        $requestFailed = true;
         $_SESSION['flash'] = ['type' => 'danger', 'message' => $exception->getMessage()];
     }
 
+    if ($action === 'update_transaction' && !$requestFailed) {
+        header('Location: transaksi.php');
+        exit;
+    }
     redirect_back();
 }
 
@@ -331,6 +367,31 @@ $transactions = $data['transactions'];
 $budgets = $data['budgets'];
 $monthKey = date('Y-m');
 $today = date('Y-m-d');
+$editingTransaction = null;
+$editTransactionId = isset($_GET['edit']) && is_string($_GET['edit']) ? $_GET['edit'] : '';
+if ($editTransactionId !== '') {
+    foreach ($transactions as $transaction) {
+        if ((string) ($transaction['id'] ?? '') === $editTransactionId) {
+            $editingTransaction = $transaction;
+            break;
+        }
+    }
+
+    if ($editingTransaction === null) {
+        $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Transaksi tidak ditemukan atau sudah dihapus.'];
+        header('Location: transaksi.php');
+        exit;
+    }
+}
+$transactionFormData = $editingTransaction ?? [
+    'type' => 'expense',
+    'payment_method' => 'cash',
+    'category' => EXPENSE_CATEGORIES['makan']['label'],
+    'amount' => '',
+    'description' => '',
+    'date' => $today,
+    'time' => date('H:i'),
+];
 $monthTransactions = array_values(array_filter($transactions, static function ($transaction) use ($monthKey): bool {
     return substr((string) ($transaction['date'] ?? ''), 0, 7) === $monthKey;
 }));
@@ -526,6 +587,7 @@ $monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', '
 $dateTitle = date('j') . ' ' . $monthNames[(int) date('n') - 1] . ' ' . date('Y');
 $monthTitle = $monthNames[(int) date('n') - 1] . ' ' . date('Y');
 $assetVersion = (string) filemtime(__DIR__ . DIRECTORY_SEPARATOR . 'app.css');
+$scriptVersion = (string) filemtime(__DIR__ . DIRECTORY_SEPARATOR . 'app.js');
 $selectedCategorySlug = isset($_GET['kategori']) && is_string($_GET['kategori']) ? $_GET['kategori'] : '';
 
 if ($selectedCategorySlug !== ''):
@@ -779,6 +841,7 @@ if ($selectedCategorySlug !== ''):
                     <td><?= ($transaction['payment_method'] ?? 'cash') === 'bank' ? 'Transfer bank' : 'Cash' ?></td>
                     <td class="text-end text-nowrap fw-semibold"><?= h(rupiah((int) $transaction['amount'])) ?></td>
                     <td class="text-end">
+                      <a class="btn btn-sm btn-outline-primary me-1" href="transaksi.php?edit=<?= h((string) $transaction['id']) ?>#transactionForm">Ubah</a>
                       <form method="post" data-confirm-delete class="d-inline">
                         <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
                         <input type="hidden" name="action" value="delete_transaction">
@@ -848,7 +911,7 @@ if ($selectedCategorySlug !== ''):
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=<?= h($scriptVersion) ?>"></script>
 </body>
 </html>
 <?php
@@ -937,58 +1000,66 @@ if ($isTransactionPage):
         </div>
       </section>
 
-      <section class="card-soft table-card mb-4">
+      <section class="card-soft table-card mb-4" id="transactionForm">
         <div class="mb-3">
-          <h2 class="section-heading">Tambah transaksi</h2>
-          <p class="section-caption">Transaksi pengeluaran akan otomatis masuk ke ringkasan kategorinya.</p>
+          <h2 class="section-heading"><?= $editingTransaction !== null ? 'Ubah transaksi' : 'Tambah transaksi' ?></h2>
+          <p class="section-caption"><?= $editingTransaction !== null
+            ? 'Perbaiki data transaksi, lalu simpan perubahan.'
+            : 'Transaksi pengeluaran akan otomatis masuk ke ringkasan kategorinya.' ?></p>
         </div>
         <form method="post">
           <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
-          <input type="hidden" name="action" value="add_transaction">
+          <input type="hidden" name="action" value="<?= $editingTransaction !== null ? 'update_transaction' : 'add_transaction' ?>">
+          <?php if ($editingTransaction !== null): ?>
+            <input type="hidden" name="transaction_id" value="<?= h((string) $editingTransaction['id']) ?>">
+          <?php endif; ?>
           <div class="row g-3">
             <div class="col-12 col-md-6">
               <label class="form-label" for="transactionType">Jenis transaksi</label>
               <select class="form-select" name="type" id="transactionType" required>
-                <option value="expense" selected>Uang keluar</option>
-                <option value="income">Uang masuk</option>
+                <option value="expense" <?= $transactionFormData['type'] === 'expense' ? 'selected' : '' ?>>Uang keluar</option>
+                <option value="income" <?= $transactionFormData['type'] === 'income' ? 'selected' : '' ?>>Uang masuk</option>
               </select>
             </div>
             <div class="col-12 col-md-6">
               <label class="form-label" for="transactionCategory">Kategori</label>
               <select class="form-select" name="category" id="transactionCategory" required>
-                <option value="Uang Saku" data-type="income">Uang Saku</option>
+                <option value="Uang Saku" data-type="income" <?= $transactionFormData['category'] === 'Uang Saku' ? 'selected' : '' ?>>Uang Saku</option>
                 <?php foreach (EXPENSE_CATEGORIES as $category): ?>
-                  <option value="<?= h($category['label']) ?>" data-type="expense"><?= h($category['label']) ?></option>
+                  <option value="<?= h($category['label']) ?>" data-type="expense" <?= $transactionFormData['category'] === $category['label'] ? 'selected' : '' ?>><?= h($category['label']) ?></option>
                 <?php endforeach; ?>
-                <option value="Lainnya" data-type="expense">Lainnya</option>
+                <option value="Lainnya" data-type="expense" <?= $transactionFormData['category'] === 'Lainnya' ? 'selected' : '' ?>>Lainnya</option>
               </select>
             </div>
             <div class="col-12 col-md-6">
               <label class="form-label" for="transactionPaymentMethod">Sumber dana</label>
               <select class="form-select" name="payment_method" id="transactionPaymentMethod" required>
-                <option value="cash" selected>Cash</option>
-                <option value="bank">Transfer bank</option>
+                <option value="cash" <?= $transactionFormData['payment_method'] === 'cash' ? 'selected' : '' ?>>Cash</option>
+                <option value="bank" <?= $transactionFormData['payment_method'] === 'bank' ? 'selected' : '' ?>>Transfer bank</option>
               </select>
             </div>
             <div class="col-12 col-md-6">
               <label class="form-label" for="transactionAmount">Jumlah (Rp)</label>
-              <input class="form-control" type="number" name="amount" id="transactionAmount" min="1" max="999999999999" step="1" placeholder="Contoh: 25000" required>
+              <input class="form-control" type="number" name="amount" id="transactionAmount" min="1" max="999999999999" step="1" placeholder="Contoh: 25000" value="<?= h((string) $transactionFormData['amount']) ?>" required>
             </div>
             <div class="col-12 col-md-6">
               <label class="form-label" for="transactionDescription">Keterangan</label>
-              <input class="form-control" type="text" name="description" id="transactionDescription" maxlength="120" placeholder="Contoh: Makan siang" required>
+              <input class="form-control" type="text" name="description" id="transactionDescription" maxlength="120" placeholder="Contoh: Makan siang" value="<?= h((string) $transactionFormData['description']) ?>" required>
             </div>
             <div class="col-12 col-md-6">
               <label class="form-label" for="transactionDate">Tanggal</label>
-              <input class="form-control" type="date" name="date" id="transactionDate" value="<?= h($today) ?>" required>
+              <input class="form-control" type="date" name="date" id="transactionDate" value="<?= h((string) $transactionFormData['date']) ?>" required>
             </div>
             <div class="col-12 col-md-6">
               <label class="form-label" for="transactionTime">Waktu</label>
-              <input class="form-control" type="time" name="time" id="transactionTime" value="<?= h(date('H:i')) ?>" required>
+              <input class="form-control" type="time" name="time" id="transactionTime" value="<?= h((string) $transactionFormData['time']) ?>" required>
             </div>
           </div>
-          <div class="mt-3 text-end">
-            <button type="submit" class="btn btn-success px-4">Simpan transaksi</button>
+          <div class="mt-3 d-flex justify-content-end gap-2">
+            <?php if ($editingTransaction !== null): ?>
+              <a class="btn btn-light border" href="transaksi.php">Batal</a>
+            <?php endif; ?>
+            <button type="submit" class="btn btn-success px-4"><?= $editingTransaction !== null ? 'Simpan perubahan' : 'Simpan transaksi' ?></button>
           </div>
         </form>
       </section>
@@ -1021,6 +1092,7 @@ if ($isTransactionPage):
                   <td><span class="badge rounded-pill text-bg-light"><?= ($transaction['payment_method'] ?? 'cash') === 'bank' ? 'Transfer bank' : 'Cash' ?></span></td>
                   <td class="text-end text-nowrap fw-semibold <?= $transaction['type'] === 'income' ? 'text-success' : '' ?>"><?= $transaction['type'] === 'income' ? '+' : '−' ?><?= h(rupiah((int) $transaction['amount'])) ?></td>
                   <td class="text-end">
+                    <a class="btn btn-sm btn-outline-primary me-1" href="transaksi.php?edit=<?= h((string) $transaction['id']) ?>#transactionForm">Ubah</a>
                     <form method="post" data-confirm-delete class="d-inline">
                       <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
                       <input type="hidden" name="action" value="delete_transaction">
@@ -1065,7 +1137,7 @@ if ($isTransactionPage):
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=<?= h($scriptVersion) ?>"></script>
 </body>
 </html>
 <?php
@@ -1299,7 +1371,7 @@ endif;
             <?php if ($todayTransactions): ?>
               <div class="table-responsive today-transactions-list" data-pagination-table data-page-size="5" tabindex="0" aria-label="Daftar transaksi hari ini">
                 <table class="table">
-                  <thead><tr><th class="text-center"><input class="form-check-input m-0" type="checkbox" data-select-table aria-label="Pilih semua transaksi hari ini"></th><th>Waktu & keterangan</th><th class="text-end">Jumlah</th></tr></thead>
+                  <thead><tr><th class="text-center"><input class="form-check-input m-0" type="checkbox" data-select-table aria-label="Pilih semua transaksi hari ini"></th><th>Waktu & keterangan</th><th class="text-end">Jumlah</th><th class="text-end">Aksi</th></tr></thead>
                   <tbody>
                   <?php foreach ($todayTransactions as $transaction): ?>
                     <tr data-pagination-row data-date="<?= h($transaction['date']) ?>" data-transaction-ids="<?= h((string) $transaction['id']) ?>">
@@ -1310,6 +1382,9 @@ endif;
                       </td>
                       <td class="text-end fw-semibold <?= $transaction['type'] === 'income' ? 'text-success' : '' ?>">
                         <?= $transaction['type'] === 'income' ? '+' : '−' ?><?= h(rupiah((int) $transaction['amount'])) ?>
+                      </td>
+                      <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" href="transaksi.php?edit=<?= h((string) $transaction['id']) ?>#transactionForm">Ubah</a>
                       </td>
                     </tr>
                   <?php endforeach; ?>
@@ -1421,6 +1496,6 @@ endif;
   }
 </script>
 <?php endif; ?>
-<script src="app.js"></script>
+<script src="app.js?v=<?= h($scriptVersion) ?>"></script>
 </body>
 </html>
