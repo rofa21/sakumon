@@ -213,6 +213,44 @@ body {
   transition: transform .2s ease, box-shadow .2s ease;
 }
 
+.bank-balance-card {
+  border-color: #c9dcf5;
+  background: linear-gradient(135deg, #f7faff, #eaf2ff);
+}
+
+.bank-balance-card .summary-label,
+.bank-balance-card .summary-note {
+  color: #536b8b;
+}
+
+.bank-balance-card .summary-value {
+  color: #1e4f91;
+}
+
+.bank-balance-card .summary-icon {
+  color: #1d5ca6;
+  background: #dceaff;
+}
+
+.cash-balance-card {
+  border-color: #f0dda0;
+  background: linear-gradient(135deg, #fffef8, #fff6d8);
+}
+
+.cash-balance-card .summary-label,
+.cash-balance-card .summary-note {
+  color: #78652f;
+}
+
+.cash-balance-card .summary-value {
+  color: #795b08;
+}
+
+.cash-balance-card .summary-icon {
+  color: #805f09;
+  background: #ffecad;
+}
+
 .summary-card:hover,
 .budget-card:hover {
   transform: translateY(-3px);

@@ -921,14 +921,14 @@ if ($isTransactionPage):
           </article>
         </div>
         <div class="col-12 col-md-4">
-          <article class="card-soft summary-card h-100">
+          <article class="card-soft summary-card h-100 bank-balance-card">
             <div class="summary-label">Saldo bank</div>
             <div class="summary-value"><?= h(rupiah($bankBalance)) ?></div>
             <div class="summary-note">Dana melalui transfer bank</div>
           </article>
         </div>
         <div class="col-12 col-md-4">
-          <article class="card-soft summary-card h-100">
+          <article class="card-soft summary-card h-100 cash-balance-card">
             <div class="summary-label">Saldo cash</div>
             <div class="summary-value"><?= h(rupiah($cashBalance)) ?></div>
             <div class="summary-note">Dana tunai</div>
@@ -1136,7 +1136,7 @@ endif;
 
       <section class="row g-3 mb-4" aria-label="Saldo menurut sumber dana">
         <div class="col-12 col-sm-6">
-          <article class="card-soft summary-card">
+          <article class="card-soft summary-card bank-balance-card">
             <div class="d-flex justify-content-between align-items-start">
               <div>
                 <div class="summary-label">Saldo di bank</div>
@@ -1148,7 +1148,7 @@ endif;
           </article>
         </div>
         <div class="col-12 col-sm-6">
-          <article class="card-soft summary-card">
+          <article class="card-soft summary-card cash-balance-card">
             <div class="d-flex justify-content-between align-items-start">
               <div>
                 <div class="summary-label">Saldo cash</div>
