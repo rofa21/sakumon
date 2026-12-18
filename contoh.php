@@ -956,7 +956,7 @@ if ($selectedCategorySlug !== ''):
                 </span>
                 <span class="<?= $mealBaselineDifference >= 0 ? 'text-success' : 'text-danger' ?> small fw-semibold">
                   <?= $mealBaselineDifference >= 0
-                    ? 'Limit cukup ' . h(rupiah($mealBaselineDifference)) . ' di atas biaya normal'
+                    ? 'Bonus awal ' . h(rupiah($mealBonusInitial)) . ' dari sisa limit setelah biaya normal'
                     : 'Limit kurang ' . h(rupiah(abs($mealBaselineDifference))) . ' dari biaya normal' ?>
                 </span>
               </article>
@@ -985,7 +985,7 @@ if ($selectedCategorySlug !== ''):
                     style="width: <?= h((string) $mealBonusRemainingPercent) ?>%"></div>
                 </div>
                 <span class="badge rounded-pill text-bg-<?= h($mealBonusTone) ?> align-self-start"><?= h($mealBonusStatus) ?></span>
-                <span class="text-muted-small">Bonus awal: limit <?= h(rupiah($mealLimit)) ?> − biaya normal <?= h(rupiah($mealNormalMonthly)) ?> = <?= h(rupiah($mealBonusInitial)) ?>.</span>
+                <span class="text-muted-small">Bonus awal = limit <?= h(rupiah($mealLimit)) ?> − biaya normal <?= h(rupiah($mealNormalMonthly)) ?> = <?= h(rupiah($mealBonusInitial)) ?>.</span>
                 <span class="text-muted-small">Seluruh belanja pada hari yang melewati target mengurangi bonus: <?= h(rupiah($mealBonusDeduction)) ?>; bonus terpakai <?= h(rupiah($mealBonusConsumed)) ?>.</span>
                 <span class="text-muted-small">Aman: lebih dari 50% · Sedang: 21–50% · Hampir habis: 20% atau kurang.</span>
                 <?php if ($mealBonusOverrun > 0): ?>
@@ -1567,6 +1567,7 @@ endif;
                 <?php if ($summary['key'] === 'makan'): ?>
                   <div class="forecast-note">
                     <span>Bonus tersisa: <strong class="<?= $mealBonusTone === 'warning' ? 'text-warning-emphasis' : 'text-' . h($mealBonusTone) ?>"><?= h(rupiah($mealBonusRemaining)) ?></strong></span>
+                    <span>Dari bonus awal <?= h(rupiah($mealBonusInitial)) ?></span>
                     <span class="badge rounded-pill text-bg-<?= h($mealBonusTone) ?> align-self-start"><?= h($mealBonusStatus) ?></span>
                   </div>
                 <?php elseif ($summary['key'] === 'kendaraan'): ?>
