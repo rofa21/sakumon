@@ -626,7 +626,7 @@ foreach ($mealSpentByDay as $mealDate => $mealDaySpent) {
     if ($mealDayOverTarget > 0) {
         $mealOverTargetDays++;
         $mealOverTargetAmount += $mealDayOverTarget;
-        $mealBonusDeduction += $mealDaySpent;
+        $mealBonusDeduction += $mealDayOverTarget;
     }
     $mealDailyBreakdown[] = [
         'date' => $mealDate,
@@ -869,7 +869,7 @@ if ($selectedCategorySlug !== ''):
         <section class="card-soft table-card mb-4" aria-labelledby="mealRulesHeading">
           <div class="mb-3">
             <h2 class="section-heading" id="mealRulesHeading">Target harian & simulasi uang makan</h2>
-            <p class="section-caption">Selisih limit di atas biaya normal menjadi bonus. Seluruh pengeluaran pada hari yang totalnya melewati target harian akan mengurangi bonus.</p>
+            <p class="section-caption">Selisih limit di atas biaya normal menjadi bonus. Hanya pengeluaran yang melebihi target harian yang mengurangi bonus.</p>
           </div>
           <form method="post">
             <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
@@ -987,7 +987,7 @@ if ($selectedCategorySlug !== ''):
                 </div>
                 <span class="badge rounded-pill text-bg-<?= h($mealBonusTone) ?> align-self-start"><?= h($mealBonusStatus) ?></span>
                 <span class="text-muted-small">Bonus awal = limit <?= h(rupiah($mealLimit)) ?> − biaya normal <?= h(rupiah($mealNormalMonthly)) ?> = <?= h(rupiah($mealBonusInitial)) ?>.</span>
-                <span class="text-muted-small">Seluruh belanja pada hari yang melewati target mengurangi bonus: <?= h(rupiah($mealBonusDeduction)) ?>; bonus terpakai <?= h(rupiah($mealBonusConsumed)) ?>.</span>
+                <span class="text-muted-small">Akumulasi pengeluaran di atas target harian: <?= h(rupiah($mealBonusDeduction)) ?>; bonus terpakai <?= h(rupiah($mealBonusConsumed)) ?>.</span>
                 <span class="text-muted-small">Aman: lebih dari 50% · Sedang: 21–50% · Hampir habis: 20% atau kurang.</span>
                 <?php if ($mealBonusOverrun > 0): ?>
                   <span class="text-danger small fw-semibold">Pengeluaran melampaui bonus sebesar <?= h(rupiah($mealBonusOverrun)) ?>.</span>
