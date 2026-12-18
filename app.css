@@ -384,6 +384,42 @@ body {
   padding: 22px;
 }
 
+.opening-balance-card {
+  border-color: #d7e5d9;
+  background: linear-gradient(135deg, #fffefa, #f4f9f2);
+}
+
+.opening-balance-field {
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.bank-opening-balance {
+  border-color: #c9dcf5;
+  background: linear-gradient(135deg, #f7faff, #eaf2ff);
+}
+
+.cash-opening-balance {
+  border-color: #f0dfab;
+  background: linear-gradient(135deg, #fffdf6, #fff5d8);
+}
+
+.opening-balance-field .form-label {
+  margin-bottom: 9px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.opening-balance-field .form-control {
+  min-height: 46px;
+  border-color: rgba(116, 137, 122, .25);
+  background: rgba(255, 255, 255, .9);
+  font-size: 15px;
+  font-weight: 650;
+}
+
 .meal-metric {
   display: grid;
   align-content: start;

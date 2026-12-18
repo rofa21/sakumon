@@ -1002,7 +1002,7 @@ if ($isTransactionPage):
         <p class="page-subtitle">Tambah pemasukan atau pengeluaran dan lihat riwayat bulan <?= h($monthTitle) ?>.</p>
       </section>
 
-      <section class="card-soft table-card mb-4" aria-labelledby="openingBalancesTitle">
+      <section class="card-soft table-card opening-balance-card mb-4" aria-labelledby="openingBalancesTitle">
         <div class="mb-3">
           <h2 class="section-heading" id="openingBalancesTitle">Saldo awal</h2>
           <p class="section-caption mb-0">Atur patokan saldo bank dan cash secara terpisah. Nilai ini hanya memengaruhi saldo saat ini, bukan laporan pemasukan atau pengeluaran.</p>
@@ -1012,12 +1012,16 @@ if ($isTransactionPage):
           <input type="hidden" name="action" value="update_opening_balances">
           <div class="row g-3">
             <div class="col-12 col-md-6">
-              <label class="form-label" for="bankOpeningBalance">Saldo awal bank (Rp)</label>
-              <input class="form-control" type="number" name="bank_opening_balance" id="bankOpeningBalance" min="0" max="999999999999" step="1" value="<?= h((string) ($data['opening_balances']['bank'] ?? 0)) ?>" required>
+              <div class="opening-balance-field bank-opening-balance">
+                <label class="form-label" for="bankOpeningBalance">Saldo awal bank (Rp)</label>
+                <input class="form-control" type="number" name="bank_opening_balance" id="bankOpeningBalance" min="0" max="999999999999" step="1" value="<?= h((string) ($data['opening_balances']['bank'] ?? 0)) ?>" required>
+              </div>
             </div>
             <div class="col-12 col-md-6">
-              <label class="form-label" for="cashOpeningBalance">Saldo awal cash (Rp)</label>
-              <input class="form-control" type="number" name="cash_opening_balance" id="cashOpeningBalance" min="0" max="999999999999" step="1" value="<?= h((string) ($data['opening_balances']['cash'] ?? 0)) ?>" required>
+              <div class="opening-balance-field cash-opening-balance">
+                <label class="form-label" for="cashOpeningBalance">Saldo awal cash (Rp)</label>
+                <input class="form-control" type="number" name="cash_opening_balance" id="cashOpeningBalance" min="0" max="999999999999" step="1" value="<?= h((string) ($data['opening_balances']['cash'] ?? 0)) ?>" required>
+              </div>
             </div>
           </div>
           <div class="mt-3 d-flex justify-content-end">

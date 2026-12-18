@@ -41,6 +41,8 @@ jobs:
           fi
 
       - name: Deploy site files via FTPS
+        id: ftp_deploy
+        continue-on-error: true
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -64,3 +66,27 @@ jobs:
             **/.env*
             **/database.sql
             **/.gitignore
+
+      - name: Retry deployment with FTPS uploads
+        if: steps.ftp_deploy.outcome == 'failure'
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR }}
+        run: |
+          while IFS= read -r file; do
+            case "$file" in
+              .github/*|*/.github/*|.git*|*/.git*|node_modules/*|*/node_modules/*|storage/*|*/storage/*|auth.config.php|*/auth.config.php|db.config.php|*/db.config.php|db.config.php.example|*/db.config.php.example|.env*|*/.env*|database.sql|*/database.sql|.gitignore|*/.gitignore)
+                continue
+                ;;
+            esac
+
+            curl --fail --silent --show-error \
+              --ftp-ssl-reqd --ftp-pasv --ftp-create-dirs \
+              --retry 5 --retry-all-errors --retry-delay 2 \
+              --connect-timeout 20 --max-time 120 \
+              --user "$FTP_USERNAME:$FTP_PASSWORD" \
+              --upload-file "$file" \
+              "ftp://$FTP_SERVER/$FTP_SERVER_DIR$file"
+          done < <(git ls-files)
