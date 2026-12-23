@@ -2530,6 +2530,17 @@ body {
   gap: 4px;
 }
 
+.bracket-board .match-player.has-character-background {
+  border-color: #e1e9e2;
+  color: var(--ink);
+  background: #f9fbf8;
+}
+
+.bracket-board .match-player .character-card-background,
+.bracket-board .match-player .character-card-shade {
+  display: none;
+}
+
 @media (max-width: 767.98px) {
   .participant-roster {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 135px), 1fr));
