@@ -37,6 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let mediaStorageAvailable = Boolean(window.indexedDB);
   let mediaDatabasePromise = null;
   let savingCharacter = false;
+  const expandedCategories = new Set();
   let expandedCharacterId = null;
   let avatarPreviewUrl = null;
   let backgroundPreviewUrl = null;
@@ -475,115 +476,172 @@ document.addEventListener("DOMContentLoaded", () => {
         : "Tidak ada kartu yang cocok dengan pencarian atau kategori ini.";
     }
 
-    visibleCharacters.forEach((character, index) => {
-      const entry = document.createElement("article");
-      entry.className = "character-library-entry";
-      const isRegistered = state.participants.some((participant) => participant.id === character.id);
-      const isExpanded = expandedCharacterId === character.id;
-      const summary = document.createElement("button");
-      summary.type = "button";
-      summary.className = "character-library-summary";
-      summary.setAttribute("aria-expanded", String(isExpanded));
+    expandedCategories.forEach((category) => {
+      if (!categories.includes(category)) expandedCategories.delete(category);
+    });
+    const visibleCategories = Array.from(new Set(visibleCharacters.map((character) => character.category)))
+      .sort((first, second) => first.localeCompare(second, "id"));
+    const charactersByCategory = new Map(visibleCategories.map((category) => [category, []]));
+    visibleCharacters.forEach((character) => charactersByCategory.get(character.category).push(character));
 
-      const summaryCopy = document.createElement("span");
-      summaryCopy.className = "character-library-summary-copy";
-      const summaryName = document.createElement("strong");
-      summaryName.className = "character-library-summary-name";
-      summaryName.textContent = character.name;
-      const summaryCategory = document.createElement("span");
-      summaryCategory.className = "character-library-summary-category";
-      summaryCategory.textContent = character.category;
-      summaryCopy.append(summaryName, summaryCategory);
+    let detailIndex = 0;
+    visibleCategories.forEach((categoryName, categoryIndex) => {
+      const categoryCharacters = charactersByCategory.get(categoryName);
+      const categoryGroup = document.createElement("section");
+      categoryGroup.className = "character-library-category-group";
+      const categoryToggle = document.createElement("button");
+      categoryToggle.type = "button";
+      categoryToggle.className = "character-library-category-toggle";
 
-      const summaryStatus = document.createElement("span");
-      summaryStatus.className = "character-library-summary-status";
-      summaryStatus.textContent = isRegistered ? "Di bagan" : "Lihat kartu";
-      const chevron = document.createElement("span");
-      chevron.className = "character-library-chevron";
-      chevron.setAttribute("aria-hidden", "true");
-      summary.append(summaryCopy, summaryStatus, chevron);
+      const categoryTitle = document.createElement("strong");
+      categoryTitle.className = "character-library-category-title";
+      categoryTitle.textContent = categoryName;
+      const categoryCount = document.createElement("span");
+      categoryCount.className = "character-library-category-count";
+      categoryCount.textContent = String(categoryCharacters.length);
+      const categoryChevron = document.createElement("span");
+      categoryChevron.className = "character-library-category-chevron";
+      categoryChevron.setAttribute("aria-hidden", "true");
+      categoryToggle.append(categoryTitle, categoryCount, categoryChevron);
 
-      const details = document.createElement("div");
-      details.className = "character-library-details";
-      details.id = `character-card-details-${index}`;
-      details.hidden = !isExpanded;
-      summary.setAttribute("aria-controls", details.id);
-      summary.addEventListener("click", () => {
-        const shouldExpand = expandedCharacterId !== character.id;
-        characterLibrary.querySelectorAll(".character-library-details").forEach((panel) => {
-          panel.hidden = true;
-        });
-        characterLibrary.querySelectorAll(".character-library-summary").forEach((button) => {
-          button.setAttribute("aria-expanded", "false");
-        });
-        expandedCharacterId = shouldExpand ? character.id : null;
-        details.hidden = !shouldExpand;
-        summary.setAttribute("aria-expanded", String(shouldExpand));
+      const categoryItems = document.createElement("div");
+      categoryItems.className = "character-library-category-items";
+      categoryItems.id = `character-category-items-${categoryIndex}`;
+      const categoryExpanded = Boolean(query) || categoryFilter.value === categoryName
+        || expandedCategories.has(categoryName);
+      categoryItems.hidden = !categoryExpanded;
+      categoryToggle.setAttribute("aria-expanded", String(categoryExpanded));
+      categoryToggle.setAttribute("aria-controls", categoryItems.id);
+      categoryToggle.addEventListener("click", () => {
+        const shouldExpand = categoryItems.hidden;
+        categoryItems.hidden = !shouldExpand;
+        categoryToggle.setAttribute("aria-expanded", String(shouldExpand));
+        if (shouldExpand) {
+          expandedCategories.add(categoryName);
+        } else {
+          expandedCategories.delete(categoryName);
+          if (categoryCharacters.some((character) => character.id === expandedCharacterId)) {
+            expandedCharacterId = null;
+            categoryItems.querySelectorAll(".character-library-details").forEach((panel) => {
+              panel.hidden = true;
+            });
+            categoryItems.querySelectorAll(".character-library-summary").forEach((button) => {
+              button.setAttribute("aria-expanded", "false");
+            });
+          }
+        }
       });
 
-      const card = document.createElement("article");
-      card.className = "character-library-card";
-      const media = characterMedia.get(character.id);
-      if (media && media.background) {
-        card.classList.add("has-character-background");
-        const background = document.createElement("img");
-        background.className = "character-card-background";
-        background.src = media.background;
-        background.alt = "";
-        background.draggable = false;
-        const shade = document.createElement("span");
-        shade.className = "character-card-shade";
-        shade.setAttribute("aria-hidden", "true");
-        card.append(background, shade);
-      }
+      categoryCharacters.forEach((character) => {
+        const entry = document.createElement("article");
+        entry.className = "character-library-entry";
+        const isRegistered = state.participants.some((participant) => participant.id === character.id);
+        const isExpanded = expandedCharacterId === character.id;
+        const summary = document.createElement("button");
+        summary.type = "button";
+        summary.className = "character-library-summary";
+        summary.setAttribute("aria-expanded", String(isExpanded));
 
-      const content = document.createElement("div");
-      content.className = "character-library-content";
-      if (media && media.avatar) {
-        const avatar = document.createElement("img");
-        avatar.className = "character-library-avatar";
-        avatar.src = media.avatar;
-        avatar.alt = "";
-        avatar.draggable = false;
-        content.append(avatar);
-      } else {
-        const emblem = document.createElement("span");
-        emblem.className = "character-library-emblem";
-        emblem.textContent = character.name.trim().charAt(0).toLocaleUpperCase("id");
-        emblem.setAttribute("aria-hidden", "true");
-        content.append(emblem);
-      }
+        const summaryCopy = document.createElement("span");
+        summaryCopy.className = "character-library-summary-copy";
+        const summaryName = document.createElement("strong");
+        summaryName.className = "character-library-summary-name";
+        summaryName.textContent = character.name;
+        summaryCopy.append(summaryName);
 
-      const name = document.createElement("strong");
-      name.className = "character-library-name";
-      name.textContent = character.name;
-      const category = document.createElement("span");
-      category.className = "character-library-category";
-      category.textContent = character.category;
-      content.append(name, category);
+        const summaryStatus = document.createElement("span");
+        summaryStatus.className = "character-library-summary-status";
+        summaryStatus.textContent = isRegistered ? "Di bagan" : "Lihat kartu";
+        const chevron = document.createElement("span");
+        chevron.className = "character-library-chevron";
+        chevron.setAttribute("aria-hidden", "true");
+        summary.append(summaryCopy, summaryStatus, chevron);
 
-      const actions = document.createElement("div");
-      actions.className = "character-library-actions";
-      const addButton = document.createElement("button");
-      addButton.type = "button";
-      addButton.className = "btn btn-sm btn-success";
-      addButton.textContent = isRegistered ? "Sudah di bagan" : "Daftarkan ke bagan";
-      addButton.disabled = isRegistered || Boolean(state.rounds) || savingCharacter
-        || state.participants.length >= 64;
-      addButton.addEventListener("click", () => addCharacterToBracket(character.id));
+        const details = document.createElement("div");
+        details.className = "character-library-details";
+        details.id = `character-card-details-${detailIndex}`;
+        detailIndex += 1;
+        details.hidden = !isExpanded;
+        summary.setAttribute("aria-controls", details.id);
+        summary.addEventListener("click", () => {
+          const shouldExpand = expandedCharacterId !== character.id;
+          characterLibrary.querySelectorAll(".character-library-details").forEach((panel) => {
+            panel.hidden = true;
+          });
+          characterLibrary.querySelectorAll(".character-library-summary").forEach((button) => {
+            button.setAttribute("aria-expanded", "false");
+          });
+          expandedCharacterId = shouldExpand ? character.id : null;
+          details.hidden = !shouldExpand;
+          summary.setAttribute("aria-expanded", String(shouldExpand));
+        });
 
-      const deleteButton = document.createElement("button");
-      deleteButton.type = "button";
-      deleteButton.className = "btn btn-sm btn-outline-light character-delete-button";
-      deleteButton.textContent = "Hapus kartu";
-      deleteButton.disabled = isRegistered || savingCharacter;
-      deleteButton.title = isRegistered ? "Hapus dari daftar bagan terlebih dahulu" : "Hapus kartu dari koleksi";
-      deleteButton.addEventListener("click", () => deleteCharacter(character.id));
-      actions.append(addButton, deleteButton);
-      card.append(content, actions);
-      details.append(card);
-      entry.append(summary, details);
-      characterLibrary.append(entry);
+        const card = document.createElement("article");
+        card.className = "character-library-card";
+        const media = characterMedia.get(character.id);
+        if (media && media.background) {
+          card.classList.add("has-character-background");
+          const background = document.createElement("img");
+          background.className = "character-card-background";
+          background.src = media.background;
+          background.alt = "";
+          background.draggable = false;
+          const shade = document.createElement("span");
+          shade.className = "character-card-shade";
+          shade.setAttribute("aria-hidden", "true");
+          card.append(background, shade);
+        }
+
+        const content = document.createElement("div");
+        content.className = "character-library-content";
+        if (media && media.avatar) {
+          const avatar = document.createElement("img");
+          avatar.className = "character-library-avatar";
+          avatar.src = media.avatar;
+          avatar.alt = "";
+          avatar.draggable = false;
+          content.append(avatar);
+        } else {
+          const emblem = document.createElement("span");
+          emblem.className = "character-library-emblem";
+          emblem.textContent = character.name.trim().charAt(0).toLocaleUpperCase("id");
+          emblem.setAttribute("aria-hidden", "true");
+          content.append(emblem);
+        }
+
+        const name = document.createElement("strong");
+        name.className = "character-library-name";
+        name.textContent = character.name;
+        const category = document.createElement("span");
+        category.className = "character-library-category";
+        category.textContent = character.category;
+        content.append(name, category);
+
+        const actions = document.createElement("div");
+        actions.className = "character-library-actions";
+        const addButton = document.createElement("button");
+        addButton.type = "button";
+        addButton.className = "btn btn-sm btn-success";
+        addButton.textContent = isRegistered ? "Sudah di bagan" : "Daftarkan ke bagan";
+        addButton.disabled = isRegistered || Boolean(state.rounds) || savingCharacter
+          || state.participants.length >= 64;
+        addButton.addEventListener("click", () => addCharacterToBracket(character.id));
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "btn btn-sm btn-outline-light character-delete-button";
+        deleteButton.textContent = "Hapus kartu";
+        deleteButton.disabled = isRegistered || savingCharacter;
+        deleteButton.title = isRegistered ? "Hapus dari daftar bagan terlebih dahulu" : "Hapus kartu dari koleksi";
+        deleteButton.addEventListener("click", () => deleteCharacter(character.id));
+        actions.append(addButton, deleteButton);
+        card.append(content, actions);
+        details.append(card);
+        entry.append(summary, details);
+        categoryItems.append(entry);
+      });
+      categoryGroup.append(categoryToggle, categoryItems);
+      characterLibrary.append(categoryGroup);
     });
   };
 
@@ -1047,10 +1105,13 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   librarySearch.addEventListener("input", () => {
     expandedCharacterId = null;
+    expandedCategories.clear();
     renderCharacterLibrary();
   });
   categoryFilter.addEventListener("change", () => {
     expandedCharacterId = null;
+    expandedCategories.clear();
+    if (categoryFilter.value) expandedCategories.add(categoryFilter.value);
     renderCharacterLibrary();
   });
   avatarInput.addEventListener("change", () => {

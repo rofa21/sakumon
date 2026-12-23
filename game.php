@@ -141,11 +141,11 @@ $gameCategories = [
         <div class="character-library-toolbar">
           <div>
             <h3 class="section-heading">Cari kartu tersimpan</h3>
-            <p class="section-caption mb-0">Pilih “Daftarkan ke bagan” pada kartu yang ingin diikutkan.</p>
+            <p class="section-caption mb-0">Buka kategori untuk melihat nama, lalu klik nama untuk membuka kartunya.</p>
           </div>
           <div class="character-library-filters">
-            <label class="visually-hidden" for="characterSearch">Cari nama karakter</label>
-            <input class="form-control" id="characterSearch" type="search" placeholder="Cari nama karakter">
+            <label class="visually-hidden" for="characterSearch">Cari nama karakter atau kategori anime</label>
+            <input class="form-control" id="characterSearch" type="search" placeholder="Cari nama atau kategori anime">
             <label class="visually-hidden" for="characterCategoryFilter">Filter kategori anime</label>
             <select class="form-select" id="characterCategoryFilter">
               <option value="">Semua kategori</option>
