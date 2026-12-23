@@ -1,16 +1,21 @@
 document.addEventListener("DOMContentLoaded", () => {
   const storageKey = "sakumon.tournament.v1";
-  const form = document.querySelector("#participantForm");
-  const search = document.querySelector("#participantSearch");
-  const addParticipantButton = document.querySelector("#addParticipantButton");
+  const form = document.querySelector("#characterForm");
+  const nameInput = document.querySelector("#characterName");
+  const categoryInput = document.querySelector("#characterCategory");
+  const librarySearch = document.querySelector("#characterSearch");
+  const categoryFilter = document.querySelector("#characterCategoryFilter");
+  const saveCharacterButton = document.querySelector("#saveCharacterButton");
   const avatarInput = document.querySelector("#participantAvatar");
   const backgroundInput = document.querySelector("#participantBackground");
   const avatarPreview = document.querySelector("#avatarPreview");
   const backgroundPreview = document.querySelector("#backgroundPreview");
-  const suggestions = document.querySelector("#participantSuggestions");
+  const characterLibrary = document.querySelector("#characterLibrary");
+  const characterLibraryEmpty = document.querySelector("#characterLibraryEmpty");
   const roster = document.querySelector("#participantRoster");
   const feedback = document.querySelector("#gameFeedback");
   const storageWarning = document.querySelector("#storageWarning");
+  const characterCount = document.querySelector("#characterCount");
   const participantCount = document.querySelector("#participantCount");
   const bracketSizeLabel = document.querySelector("#bracketSizeLabel");
   const startButton = document.querySelector("#startTournamentButton");
@@ -23,14 +28,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const bracketViewport = document.querySelector("#bracketViewport");
   const emptyState = document.querySelector("#bracketEmptyState");
   const bracket = document.querySelector("#tournamentBracket");
-  const defaultState = () => ({ participants: [], rounds: null, view: "focus" });
+  const defaultState = () => ({ characters: [], participants: [], rounds: null, view: "focus" });
   const mediaDatabaseName = "sakumonTournamentMedia";
   const mediaStoreName = "characterCards";
+  const maxCharacters = 500;
   let state = defaultState();
   let storageAvailable = true;
   let mediaStorageAvailable = Boolean(window.indexedDB);
   let mediaDatabasePromise = null;
-  let addingParticipant = false;
+  let savingCharacter = false;
   let avatarPreviewUrl = null;
   let backgroundPreviewUrl = null;
   const characterMedia = new Map();
@@ -57,23 +63,58 @@ document.addEventListener("DOMContentLoaded", () => {
     renderStorageWarnings();
   };
 
+  const normalizeState = (value) => {
+    if (!value || !Array.isArray(value.participants)) return value;
+    const characters = Array.isArray(value.characters)
+      ? value.characters
+      : value.participants.map((participant) => (
+        participant && typeof participant === "object"
+          ? { ...participant, category: "Lainnya" }
+          : participant
+      ));
+    const charactersById = new Map(
+      characters
+        .filter((character) => character && typeof character.id === "string")
+        .map((character) => [character.id, character])
+    );
+    const participants = value.participants.map((participant) => {
+      if (!participant || typeof participant !== "object") return participant;
+      return charactersById.get(participant.id) || participant;
+    });
+    return { ...value, characters, participants };
+  };
+
   const isValidState = (value) => {
-    if (!value || !Array.isArray(value.participants) || value.participants.length > 64
+    if (!value || !Array.isArray(value.characters) || value.characters.length > maxCharacters
+      || !Array.isArray(value.participants) || value.participants.length > 64
       || (value.view !== "focus" && value.view !== "overview")
       || !(value.rounds === null || Array.isArray(value.rounds))) {
       return false;
     }
 
-    const ids = new Set();
-    const names = new Set();
-    for (const participant of value.participants) {
-      if (!participant || typeof participant.id !== "string" || typeof participant.name !== "string"
-        || participant.name.trim() === "" || participant.name.length > 50
-        || ids.has(participant.id) || names.has(participant.name.trim().toLocaleLowerCase("id"))) {
+    const characterIds = new Set();
+    const characterById = new Map();
+    for (const character of value.characters) {
+      if (!character || typeof character.id !== "string" || typeof character.name !== "string"
+        || typeof character.category !== "string" || character.name.trim() === ""
+        || character.category.trim() === "" || character.name.length > 50
+        || character.category.length > 50 || characterIds.has(character.id)) {
         return false;
       }
-      ids.add(participant.id);
-      names.add(participant.name.trim().toLocaleLowerCase("id"));
+      characterIds.add(character.id);
+      characterById.set(character.id, character);
+    }
+
+    const participantIds = new Set();
+    for (const participant of value.participants) {
+      const character = participant && characterById.get(participant.id);
+      if (!participant || typeof participant.id !== "string" || typeof participant.name !== "string"
+        || typeof participant.category !== "string" || !character
+        || participant.name !== character.name || participant.category !== character.category
+        || participantIds.has(participant.id)) {
+        return false;
+      }
+      participantIds.add(participant.id);
     }
 
     if (value.rounds === null) return true;
@@ -86,7 +127,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     for (const round of value.rounds) {
       if (!Array.isArray(round) || round.length !== expectedMatches
-        || round.some((match) => !match || !(match.winnerId === null || ids.has(match.winnerId)))) {
+        || round.some((match) => !match || !(match.winnerId === null || participantIds.has(match.winnerId)))) {
         return false;
       }
       expectedMatches = Math.floor(expectedMatches / 2);
@@ -97,7 +138,7 @@ document.addEventListener("DOMContentLoaded", () => {
   try {
     const savedState = window.localStorage.getItem(storageKey);
     if (savedState !== null) {
-      const parsedState = JSON.parse(savedState);
+      const parsedState = normalizeState(JSON.parse(savedState));
       if (!isValidState(parsedState)) {
         showStorageWarning("Data turnamen di browser tidak valid. Buat bagan baru untuk memulai lagi.", "local");
       } else {
@@ -181,12 +222,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const deleteCharacterMedia = async (participantId) => {
     await updateMediaStore((store) => store.delete(participantId));
     characterMedia.delete(participantId);
-    clearStorageWarning("media");
-  };
-
-  const clearCharacterMedia = async () => {
-    await updateMediaStore((store) => store.clear());
-    characterMedia.clear();
     clearStorageWarning("media");
   };
 
@@ -408,74 +443,134 @@ document.addEventListener("DOMContentLoaded", () => {
     render();
   };
 
-  const renderSuggestions = () => {
-    suggestions.replaceChildren();
-    const name = search.value.trim();
-    if (!name || state.rounds) return;
+  const renderCharacterLibrary = () => {
+    const categories = Array.from(new Set(state.characters.map((character) => character.category)))
+      .sort((first, second) => first.localeCompare(second, "id"));
+    const selectedCategory = categoryFilter.value;
+    categoryFilter.replaceChildren();
+    const allCategoriesOption = document.createElement("option");
+    allCategoriesOption.value = "";
+    allCategoriesOption.textContent = "Semua kategori";
+    categoryFilter.append(allCategoriesOption);
+    categories.forEach((category) => {
+      const option = document.createElement("option");
+      option.value = category;
+      option.textContent = category;
+      categoryFilter.append(option);
+    });
+    categoryFilter.value = categories.includes(selectedCategory) ? selectedCategory : "";
 
-    const normalizedName = name.toLocaleLowerCase("id");
-    const exactMatch = state.participants.find((participant) => (
-      participant.name.trim().toLocaleLowerCase("id") === normalizedName
+    const query = librarySearch.value.trim().toLocaleLowerCase("id");
+    const visibleCharacters = state.characters.filter((character) => (
+      (!query || `${character.name} ${character.category}`.toLocaleLowerCase("id").includes(query))
+      && (!categoryFilter.value || character.category === categoryFilter.value)
     ));
-    if (exactMatch) {
-      const note = document.createElement("div");
-      note.className = "participant-suggestion participant-suggestion-note";
-      note.textContent = `${exactMatch.name} sudah ada di daftar peserta.`;
-      suggestions.append(note);
-      return;
+    characterCount.textContent = `${state.characters.length} karakter`;
+    characterLibrary.replaceChildren();
+    characterLibraryEmpty.hidden = visibleCharacters.length !== 0;
+    if (visibleCharacters.length === 0) {
+      characterLibraryEmpty.textContent = state.characters.length === 0
+        ? "Belum ada kartu tersimpan. Buat kartu karakter di atas terlebih dahulu."
+        : "Tidak ada kartu yang cocok dengan pencarian atau kategori ini.";
     }
 
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "participant-suggestion participant-suggestion-add";
-    const plus = document.createElement("span");
-    plus.className = "suggestion-plus";
-    plus.setAttribute("aria-hidden", "true");
-    plus.textContent = "+";
-    const description = document.createElement("span");
-    description.className = "suggestion-copy";
-    const title = document.createElement("strong");
-    title.textContent = name;
-    const caption = document.createElement("small");
-    caption.textContent = avatarInput.files.length || backgroundInput.files.length
-      ? "Buat kartu dengan gambar yang dipilih"
-      : "Tambahkan nama ini sebagai peserta";
-    description.append(title, caption);
-    button.append(plus, description);
-    button.disabled = addingParticipant || state.participants.length >= 64;
-    button.addEventListener("click", () => addParticipant(name));
-    suggestions.append(button);
+    visibleCharacters.forEach((character) => {
+      const card = document.createElement("article");
+      card.className = "character-library-card";
+      const media = characterMedia.get(character.id);
+      if (media && media.background) {
+        card.classList.add("has-character-background");
+        const background = document.createElement("img");
+        background.className = "character-card-background";
+        background.src = media.background;
+        background.alt = "";
+        background.draggable = false;
+        const shade = document.createElement("span");
+        shade.className = "character-card-shade";
+        shade.setAttribute("aria-hidden", "true");
+        card.append(background, shade);
+      }
+
+      const content = document.createElement("div");
+      content.className = "character-library-content";
+      if (media && media.avatar) {
+        const avatar = document.createElement("img");
+        avatar.className = "character-library-avatar";
+        avatar.src = media.avatar;
+        avatar.alt = "";
+        avatar.draggable = false;
+        content.append(avatar);
+      } else {
+        const emblem = document.createElement("span");
+        emblem.className = "character-library-emblem";
+        emblem.textContent = character.name.trim().charAt(0).toLocaleUpperCase("id");
+        emblem.setAttribute("aria-hidden", "true");
+        content.append(emblem);
+      }
+
+      const name = document.createElement("strong");
+      name.className = "character-library-name";
+      name.textContent = character.name;
+      const category = document.createElement("span");
+      category.className = "character-library-category";
+      category.textContent = character.category;
+      content.append(name, category);
+
+      const actions = document.createElement("div");
+      actions.className = "character-library-actions";
+      const isRegistered = state.participants.some((participant) => participant.id === character.id);
+      const addButton = document.createElement("button");
+      addButton.type = "button";
+      addButton.className = "btn btn-sm btn-success";
+      addButton.textContent = isRegistered ? "Sudah di bagan" : "Daftarkan ke bagan";
+      addButton.disabled = isRegistered || Boolean(state.rounds) || savingCharacter
+        || state.participants.length >= 64;
+      addButton.addEventListener("click", () => addCharacterToBracket(character.id));
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "btn btn-sm btn-outline-light character-delete-button";
+      deleteButton.textContent = "Hapus kartu";
+      deleteButton.disabled = isRegistered || savingCharacter;
+      deleteButton.title = isRegistered ? "Hapus dari daftar bagan terlebih dahulu" : "Hapus kartu dari koleksi";
+      deleteButton.addEventListener("click", () => deleteCharacter(character.id));
+      actions.append(addButton, deleteButton);
+      card.append(content, actions);
+      characterLibrary.append(card);
+    });
   };
 
-  const addParticipant = async (rawName) => {
-    const name = rawName.trim();
-    if (!name) {
-      setFeedback("Ketik nama peserta terlebih dahulu.", "error");
-      return false;
+  const saveCharacter = async () => {
+    const name = nameInput.value.trim();
+    const category = categoryInput.value.trim();
+    if (!name || !category) {
+      setFeedback("Isi nama karakter dan kategori anime terlebih dahulu.", "error");
+      return;
     }
-    if (state.rounds) {
-      setFeedback("Bagan sudah berjalan. Klik “Ubah daftar peserta” sebelum menambah nama.", "error");
-      return false;
+    if (name.length > 50 || category.length > 50) {
+      setFeedback("Nama karakter dan kategori maksimal 50 karakter.", "error");
+      return;
     }
-    if (state.participants.length >= 64) {
-      setFeedback("Maksimal 64 peserta untuk satu turnamen.", "error");
-      return false;
+    if (state.characters.length >= maxCharacters) {
+      setFeedback(`Koleksi sudah mencapai batas ${maxCharacters} kartu.`, "error");
+      return;
     }
     const normalizedName = name.toLocaleLowerCase("id");
-    if (state.participants.some((participant) => (
-      participant.name.trim().toLocaleLowerCase("id") === normalizedName
+    const normalizedCategory = category.toLocaleLowerCase("id");
+    if (state.characters.some((character) => (
+      character.name.trim().toLocaleLowerCase("id") === normalizedName
+      && character.category.trim().toLocaleLowerCase("id") === normalizedCategory
     ))) {
-      setFeedback("Nama tersebut sudah ada di daftar peserta.", "error");
-      return false;
+      setFeedback("Nama tersebut sudah tersimpan pada kategori anime itu.", "error");
+      return;
     }
-    if (addingParticipant) return false;
+    if (savingCharacter) return;
 
     const id = window.crypto && typeof window.crypto.randomUUID === "function"
       ? window.crypto.randomUUID()
-      : `participant-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    addingParticipant = true;
-    renderRoster();
-    let added = false;
+      : `character-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    savingCharacter = true;
+    render();
 
     try {
       const [avatar, background] = await Promise.all([
@@ -493,39 +588,81 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      state.participants.push({ id, name });
-      search.value = "";
+      state.characters.push({ id, name, category });
+      nameInput.value = "";
       avatarInput.value = "";
       backgroundInput.value = "";
       avatarPreviewUrl = updateImagePreview(avatarInput, avatarPreview, avatarPreviewUrl);
       backgroundPreviewUrl = updateImagePreview(backgroundInput, backgroundPreview, backgroundPreviewUrl);
       persistState();
-      setFeedback(`Kartu karakter ${name} ditambahkan ke daftar peserta.`, "success");
-      added = true;
+      setFeedback(`Kartu ${name} · ${category} disimpan. Cari di koleksi untuk mendaftarkannya ke bagan.`, "success");
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : "Kartu karakter gagal dibuat.", "error");
+      setFeedback(error instanceof Error ? error.message : "Kartu karakter gagal disimpan.", "error");
     } finally {
-      addingParticipant = false;
+      savingCharacter = false;
+      render();
     }
+    nameInput.focus();
+  };
 
+  const addCharacterToBracket = (characterId) => {
+    const character = state.characters.find((entry) => entry.id === characterId);
+    if (!character || state.rounds || savingCharacter) return;
+    if (state.participants.length >= 64) {
+      setFeedback("Maksimal 64 peserta untuk satu bagan.", "error");
+      return;
+    }
+    if (state.participants.some((participant) => participant.id === characterId)) {
+      setFeedback("Karakter ini sudah terdaftar di bagan.", "error");
+      return;
+    }
+    state.participants.push({ ...character });
+    persistState();
+    setFeedback(`${character.name} (${character.category}) didaftarkan ke bagan.`, "success");
     render();
-    if (added) search.focus();
-    return added;
+  };
+
+  const deleteCharacter = async (characterId) => {
+    const character = state.characters.find((entry) => entry.id === characterId);
+    if (!character || savingCharacter) return;
+    if (state.participants.some((participant) => participant.id === characterId)) {
+      setFeedback("Hapus karakter dari daftar peserta bagan sebelum menghapus kartunya.", "error");
+      return;
+    }
+    if (!window.confirm(`Hapus kartu ${character.name} dari koleksi?`)) return;
+
+    state.characters = state.characters.filter((entry) => entry.id !== characterId);
+    persistState();
+    setFeedback(`Kartu ${character.name} dihapus dari koleksi.`, "");
+    render();
+    if (mediaStorageAvailable) {
+      try {
+        await deleteCharacterMedia(characterId);
+      } catch (error) {
+        showStorageWarning("Kartu dihapus, tetapi gambar gagal dibersihkan dari penyimpanan browser.", "media");
+        console.error("Unable to delete character card images:", error);
+      }
+    }
+  };
+
+  const renderCharacterForm = () => {
+    nameInput.disabled = savingCharacter;
+    categoryInput.disabled = savingCharacter;
+    avatarInput.disabled = savingCharacter;
+    backgroundInput.disabled = savingCharacter;
+    saveCharacterButton.disabled = savingCharacter;
+    saveCharacterButton.textContent = savingCharacter ? "Menyimpan kartu..." : "Simpan kartu karakter";
   };
 
   const renderRoster = () => {
     roster.replaceChildren();
     participantCount.textContent = `${state.participants.length} peserta`;
-    const canEdit = !state.rounds && !addingParticipant;
-    search.disabled = !canEdit;
-    addParticipantButton.disabled = !canEdit;
-    avatarInput.disabled = !canEdit;
-    backgroundInput.disabled = !canEdit;
-    startButton.disabled = addingParticipant || state.participants.length < 2;
+    const canEdit = !state.rounds;
+    startButton.disabled = savingCharacter || state.participants.length < 2;
     startButton.textContent = state.rounds ? "Buat ulang bagan" : "Buat bagan turnamen";
     editButton.hidden = !state.rounds;
     clearButton.hidden = state.participants.length === 0;
-    clearButton.disabled = addingParticipant;
+    clearButton.disabled = savingCharacter;
 
     if (state.participants.length >= 2) {
       const slots = nextPowerOfTwo(state.participants.length);
@@ -538,7 +675,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (state.participants.length === 0) {
       const empty = document.createElement("p");
       empty.className = "participant-roster-empty";
-      empty.textContent = "Belum ada peserta. Tambahkan nama untuk mulai.";
+      empty.textContent = "Belum ada peserta. Pilih kartu dari koleksi karakter di atas.";
       roster.append(empty);
       return;
     }
@@ -578,28 +715,23 @@ document.addEventListener("DOMContentLoaded", () => {
       const name = document.createElement("strong");
       name.className = "participant-roster-name";
       name.textContent = participant.name;
-      content.append(name);
+      const category = document.createElement("small");
+      category.className = "participant-roster-category";
+      category.textContent = participant.category;
+      content.append(name, category);
       card.append(content);
 
       if (canEdit) {
         const removeButton = document.createElement("button");
         removeButton.type = "button";
         removeButton.className = "participant-remove";
-        removeButton.setAttribute("aria-label", `Hapus peserta ${participant.name}`);
+        removeButton.setAttribute("aria-label", `Hapus peserta ${participant.name} dari bagan`);
         removeButton.textContent = "×";
-        removeButton.addEventListener("click", async () => {
+        removeButton.addEventListener("click", () => {
           state.participants = state.participants.filter((entry) => entry.id !== participant.id);
           persistState();
-          setFeedback(`${participant.name} dihapus dari daftar.`, "");
+          setFeedback(`${participant.name} dihapus dari daftar bagan. Kartu tetap tersimpan di koleksi.`, "");
           render();
-          if (media) {
-            try {
-              await deleteCharacterMedia(participant.id);
-            } catch (error) {
-              showStorageWarning("Gambar peserta yang dihapus gagal dibersihkan dari penyimpanan browser.", "media");
-              console.error("Unable to delete character card images:", error);
-            }
-          }
         });
         card.append(removeButton);
       }
@@ -803,7 +935,7 @@ document.addEventListener("DOMContentLoaded", () => {
     bracket.hidden = !hasBracket;
     bracket.replaceChildren();
     if (!hasBracket) {
-      bracketInstructions.textContent = "Tambahkan minimal dua peserta untuk membuat bagan.";
+      bracketInstructions.textContent = "Daftarkan minimal dua kartu dari koleksi untuk membuat bagan.";
       renderDuelStage();
       return;
     }
@@ -854,28 +986,28 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const render = () => {
+    renderCharacterForm();
+    renderCharacterLibrary();
     renderRoster();
-    renderSuggestions();
     renderBracket();
     renderView();
   };
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    addParticipant(search.value);
+    saveCharacter();
   });
-  search.addEventListener("input", renderSuggestions);
+  librarySearch.addEventListener("input", renderCharacterLibrary);
+  categoryFilter.addEventListener("change", renderCharacterLibrary);
   avatarInput.addEventListener("change", () => {
     avatarPreviewUrl = updateImagePreview(avatarInput, avatarPreview, avatarPreviewUrl);
-    renderSuggestions();
   });
   backgroundInput.addEventListener("change", () => {
     backgroundPreviewUrl = updateImagePreview(backgroundInput, backgroundPreview, backgroundPreviewUrl);
-    renderSuggestions();
   });
 
   startButton.addEventListener("click", () => {
-    if (addingParticipant || state.participants.length < 2) return;
+    if (savingCharacter || state.participants.length < 2) return;
     if (state.rounds && !window.confirm("Buat ulang bagan? Hasil pertandingan yang sekarang akan dihapus.")) return;
 
     const slotCount = nextPowerOfTwo(state.participants.length);
@@ -898,19 +1030,15 @@ document.addEventListener("DOMContentLoaded", () => {
     render();
   });
 
-  clearButton.addEventListener("click", async () => {
-    if (addingParticipant) return;
-    if (!window.confirm("Hapus semua peserta dan hasil turnamen dari browser ini?")) return;
-    state = defaultState();
+  clearButton.addEventListener("click", () => {
+    if (savingCharacter) return;
+    if (!window.confirm("Kosongkan peserta dan hasil bagan? Koleksi karakter tetap tersimpan.")) return;
+    state.participants = [];
+    state.rounds = null;
+    state.view = "focus";
     persistState();
-    setFeedback("Daftar peserta dan turnamen sudah dihapus.", "");
+    setFeedback("Daftar peserta bagan dikosongkan. Koleksi karakter tetap tersimpan.", "");
     render();
-    try {
-      await clearCharacterMedia();
-    } catch (error) {
-      showStorageWarning("Daftar peserta dihapus, tetapi sebagian gambar karakter gagal dibersihkan.", "media");
-      console.error("Unable to clear character card images:", error);
-    }
   });
 
   focusViewButton.addEventListener("click", () => {

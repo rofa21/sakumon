@@ -81,24 +81,37 @@ $gameCategories = [
         <div>
           <p class="section-caption mb-1">SakuMon / Menu utama</p>
           <h1 class="page-title">⚔️ GAME · Turnamen</h1>
-          <p class="page-subtitle">Masukkan nama peserta, buat bagan eliminasi, lalu pilih pemenang tiap duel.</p>
+          <p class="page-subtitle">Simpan kartu karakter anime dalam koleksi, pilih peserta, lalu jalankan turnamennya.</p>
         </div>
       </section>
 
-      <section class="card-soft game-setup-card mb-4" aria-labelledby="participantsHeading">
+      <section class="card-soft game-setup-card mb-4" aria-labelledby="collectionHeading">
         <div class="game-section-heading">
           <div>
-            <h2 class="section-heading" id="participantsHeading">Peserta turnamen</h2>
-            <p class="section-caption mb-0">Cari atau ketik nama peserta, lalu pilih kartu untuk memasukkannya.</p>
+            <h2 class="section-heading" id="collectionHeading">Koleksi karakter anime</h2>
+            <p class="section-caption mb-0">Simpan kartu karakter di koleksi, lalu daftarkan ke bagan saat diperlukan.</p>
           </div>
-          <span class="game-count-badge" id="participantCount">0 peserta</span>
+          <span class="game-count-badge" id="characterCount">0 karakter</span>
         </div>
 
-        <form class="game-search-form" id="participantForm" autocomplete="off">
+        <form class="game-search-form" id="characterForm" autocomplete="off">
           <div class="game-name-row">
-            <label class="visually-hidden" for="participantSearch">Nama karakter</label>
-            <input class="form-control" id="participantSearch" name="participant" type="search" maxlength="50" placeholder="Nama karakter, contoh: Goku" aria-describedby="participantSearchHelp">
-            <button class="btn btn-success" id="addParticipantButton" type="submit">Buat kartu peserta</button>
+            <label class="visually-hidden" for="characterName">Nama karakter</label>
+            <input class="form-control" id="characterName" name="character_name" type="text" maxlength="50" placeholder="Nama karakter, contoh: Goku" required>
+            <button class="btn btn-success" id="saveCharacterButton" type="submit">Simpan kartu karakter</button>
+          </div>
+          <div class="game-category-row">
+            <label class="form-label mb-0" for="characterCategory">Kategori anime</label>
+            <input class="form-control" id="characterCategory" name="anime_category" type="text" list="animeCategorySuggestions" maxlength="50" placeholder="Contoh: Dragon Ball atau Naruto" required>
+            <datalist id="animeCategorySuggestions">
+              <option value="Dragon Ball">
+              <option value="Naruto">
+              <option value="One Piece">
+              <option value="Bleach">
+              <option value="Jujutsu Kaisen">
+              <option value="Demon Slayer">
+              <option value="Lainnya">
+            </datalist>
           </div>
           <div class="character-media-fields">
             <label class="game-upload-field" for="participantAvatar">
@@ -121,30 +134,54 @@ $gameCategories = [
             </label>
           </div>
         </form>
-        <p class="section-caption mt-2 mb-0" id="participantSearchHelp">Ketik nama, pilih gambar bila perlu, lalu klik kartu saran atau tombol. Maksimal 64 peserta.</p>
-        <div class="participant-suggestions" id="participantSuggestions" aria-live="polite"></div>
+        <p class="section-caption mt-2 mb-0">Nama dan kategori wajib diisi. Foto profil dan background opsional. Maksimal 500 kartu tersimpan.</p>
         <p class="game-feedback" id="gameFeedback" role="status" aria-live="polite"></p>
+        <p class="game-storage-warning mb-0" id="storageWarning" role="alert" hidden></p>
 
+        <div class="character-library-toolbar">
+          <div>
+            <h3 class="section-heading">Cari kartu tersimpan</h3>
+            <p class="section-caption mb-0">Pilih “Daftarkan ke bagan” pada kartu yang ingin diikutkan.</p>
+          </div>
+          <div class="character-library-filters">
+            <label class="visually-hidden" for="characterSearch">Cari nama karakter</label>
+            <input class="form-control" id="characterSearch" type="search" placeholder="Cari nama karakter">
+            <label class="visually-hidden" for="characterCategoryFilter">Filter kategori anime</label>
+            <select class="form-select" id="characterCategoryFilter">
+              <option value="">Semua kategori</option>
+            </select>
+          </div>
+        </div>
+        <div class="character-library-grid" id="characterLibrary"></div>
+        <p class="character-library-empty mb-0" id="characterLibraryEmpty" role="status">Belum ada kartu tersimpan. Buat kartu karakter di atas terlebih dahulu.</p>
+        <p class="game-storage-note mb-0">Koleksi karakter, foto, dan bagan tersimpan di browser komputer ini. Gunakan browser/perangkat yang sama untuk melanjutkan.</p>
+      </section>
+
+      <section class="card-soft game-setup-card mb-4" aria-labelledby="participantsHeading">
+        <div class="game-section-heading">
+          <div>
+            <h2 class="section-heading" id="participantsHeading">Peserta bagan turnamen</h2>
+            <p class="section-caption mb-0">Daftarkan kartu dari koleksi di atas. Maksimal 64 peserta per bagan.</p>
+          </div>
+          <span class="game-count-badge" id="participantCount">0 peserta</span>
+        </div>
         <div class="participant-list-heading">
           <h3 class="section-heading">Daftar peserta</h3>
           <span class="section-caption" id="bracketSizeLabel">Bagan akan dibuat otomatis</span>
         </div>
         <div class="participant-roster" id="participantRoster"></div>
-
         <div class="game-setup-actions">
           <button class="btn btn-success" id="startTournamentButton" type="button" disabled>Buat bagan turnamen</button>
           <button class="btn btn-outline-secondary" id="editParticipantsButton" type="button" hidden>Ubah daftar peserta</button>
-          <button class="btn btn-outline-danger" id="clearTournamentButton" type="button" hidden>Hapus turnamen</button>
+          <button class="btn btn-outline-danger" id="clearTournamentButton" type="button" hidden>Kosongkan peserta bagan</button>
         </div>
-        <p class="game-storage-note mb-0">Data turnamen dan gambar kartu tersimpan di browser komputer ini. Buka dari browser/perangkat yang sama untuk melanjutkan.</p>
-        <p class="game-storage-warning mb-0" id="storageWarning" role="alert" hidden></p>
       </section>
 
       <section class="game-bracket-section" aria-labelledby="bracketHeading">
         <div class="game-bracket-toolbar">
           <div>
             <h2 class="section-heading" id="bracketHeading">Bagan pertandingan</h2>
-            <p class="section-caption mb-0" id="bracketInstructions">Tambahkan minimal dua peserta untuk membuat bagan.</p>
+            <p class="section-caption mb-0" id="bracketInstructions">Daftarkan minimal dua kartu dari koleksi untuk membuat bagan.</p>
           </div>
           <div class="btn-group game-view-switch" role="group" aria-label="Tampilan pertandingan">
             <button class="btn btn-sm btn-outline-success active" id="focusViewButton" type="button" aria-pressed="true">Fokus duel</button>
@@ -156,7 +193,7 @@ $gameCategories = [
           <div class="bracket-empty-state" id="bracketEmptyState">
             <span class="bracket-empty-icon" aria-hidden="true">🏆</span>
             <strong>Bagan belum dibuat</strong>
-            <span>Nama peserta akan muncul di sini setelah bagan dibuat.</span>
+            <span>Karakter terpilih akan muncul di sini setelah bagan dibuat.</span>
           </div>
           <div class="bracket-board" id="tournamentBracket" hidden></div>
         </div>
