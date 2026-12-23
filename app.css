@@ -1340,20 +1340,99 @@ body {
 }
 
 .game-search-form {
-  display: flex;
-  gap: 10px;
+  display: grid;
+  gap: 14px;
   margin-top: 20px;
 }
 
-.game-search-form .form-control {
+.game-name-row {
+  display: flex;
+  gap: 10px;
+}
+
+.game-name-row .form-control {
   min-width: 0;
   min-height: 48px;
   flex: 1;
 }
 
-.game-search-form .btn {
+.game-name-row .btn {
   flex: 0 0 auto;
   min-height: 48px;
+}
+
+.character-media-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.game-upload-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  padding: 13px;
+  border: 1px solid #e1e9e2;
+  border-radius: 14px;
+  background: #fbfcfa;
+}
+
+.game-upload-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.game-upload-title small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.game-upload-field input[type="file"] {
+  width: 100%;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.game-upload-help {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.character-image-preview {
+  position: relative;
+  display: grid;
+  min-height: 84px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px dashed #cbd9ce;
+  border-radius: 10px;
+  color: #78877e;
+  background: #f0f4ef;
+  font-size: 10px;
+  text-align: center;
+}
+
+.character-avatar-preview {
+  min-height: 100px;
+}
+
+.character-image-preview img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.character-image-preview.has-image {
+  border-style: solid;
 }
 
 .participant-suggestions {
@@ -1467,14 +1546,39 @@ body {
 }
 
 .participant-roster-card {
+  position: relative;
+  isolation: isolate;
   display: flex;
   min-width: 0;
+  min-height: 52px;
   align-items: center;
   gap: 10px;
-  padding: 9px 10px;
+  padding: 8px;
+  overflow: hidden;
   border: 1px solid #e3ebe5;
   border-radius: 12px;
   background: #fff;
+}
+
+.participant-roster-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+}
+
+.participant-roster-card.has-character-background {
+  border-color: #426255;
+  color: #fff;
+  background: #273f36;
+}
+
+.participant-roster-card.has-character-background .participant-roster-name {
+  color: #fff;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, .7);
 }
 
 .participant-roster-number {
@@ -1490,6 +1594,15 @@ body {
   font-weight: 750;
 }
 
+.participant-roster-avatar {
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  border: 1px solid rgba(255, 255, 255, .75);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .participant-roster-name {
   min-width: 0;
   flex: 1;
@@ -1498,6 +1611,8 @@ body {
 }
 
 .participant-remove {
+  position: relative;
+  z-index: 2;
   display: grid;
   width: 34px;
   height: 34px;
@@ -1513,6 +1628,15 @@ body {
 .participant-remove:hover {
   color: #a22d2d;
   background: #fff0ef;
+}
+
+.has-character-background .participant-remove {
+  color: #fff;
+  background: rgba(15, 37, 29, .45);
+}
+
+.has-character-background .participant-remove:hover {
+  background: rgba(162, 45, 45, .8);
 }
 
 .game-setup-actions {
@@ -1593,6 +1717,7 @@ body {
 
 .duel-fighter {
   position: relative;
+  isolation: isolate;
   display: flex;
   min-width: 0;
   min-height: 146px;
@@ -1630,6 +1755,38 @@ body {
   flex-basis: 64px;
   border-radius: 20px;
   font-size: 28px;
+}
+
+.fighter-surface {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+}
+
+.fighter-avatar {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border: 1px solid rgba(255, 255, 255, .7);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.duel-fighter .fighter-avatar {
+  width: 64px;
+  height: 64px;
+  flex-basis: 64px;
+  border-radius: 20px;
+}
+
+.duel-fighter .fighter-surface {
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
 }
 
 .duel-fighter .fighter-name {
@@ -1771,6 +1928,47 @@ body {
   animation: bracket-advance .65s ease-out both;
 }
 
+.character-card-background {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.character-card-shade {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(10, 28, 23, .72), rgba(10, 28, 23, .34));
+  pointer-events: none;
+}
+
+.duel-fighter.has-character-background {
+  color: #fff;
+}
+
+.duel-fighter.has-character-background .fighter-name {
+  color: #fff;
+  text-shadow: 0 2px 7px rgba(0, 0, 0, .8);
+}
+
+.duel-fighter .character-card-shade {
+  background: linear-gradient(180deg, rgba(10, 25, 24, .24), rgba(10, 25, 24, .78));
+}
+
+.match-player.has-character-background {
+  border-color: rgba(255, 255, 255, .25);
+  color: #fff;
+  background: #31443b;
+}
+
+.match-player.has-character-background.is-winner {
+  border-color: #a4d79a;
+}
+
 .bracket-round {
   position: relative;
   z-index: 1;
@@ -1845,6 +2043,7 @@ body {
 
 .match-player {
   position: relative;
+  isolation: isolate;
   display: flex;
   min-width: 0;
   min-height: 0;
@@ -2038,12 +2237,16 @@ body {
     padding-left: 12px;
   }
 
-  .game-search-form {
+  .game-name-row {
     flex-direction: column;
   }
 
-  .game-search-form .btn {
+  .game-name-row .btn {
     width: 100%;
+  }
+
+  .character-media-fields {
+    grid-template-columns: 1fr;
   }
 
   .game-bracket-toolbar {

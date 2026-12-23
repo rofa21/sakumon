@@ -95,11 +95,33 @@ $gameCategories = [
         </div>
 
         <form class="game-search-form" id="participantForm" autocomplete="off">
-          <label class="visually-hidden" for="participantSearch">Cari nama peserta</label>
-          <input class="form-control" id="participantSearch" name="participant" type="search" maxlength="50" placeholder="Contoh: Goku" aria-describedby="participantSearchHelp">
-          <button class="btn btn-success" id="addParticipantButton" type="submit">Cari / tambah nama</button>
+          <div class="game-name-row">
+            <label class="visually-hidden" for="participantSearch">Nama karakter</label>
+            <input class="form-control" id="participantSearch" name="participant" type="search" maxlength="50" placeholder="Nama karakter, contoh: Goku" aria-describedby="participantSearchHelp">
+            <button class="btn btn-success" id="addParticipantButton" type="submit">Buat kartu peserta</button>
+          </div>
+          <div class="character-media-fields">
+            <label class="game-upload-field" for="participantAvatar">
+              <span class="game-upload-title">Foto profil karakter <small>Opsional</small></span>
+              <input id="participantAvatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="participantAvatarHelp">
+              <span class="game-upload-help" id="participantAvatarHelp">JPG, PNG, WebP, atau GIF · maks. 8 MB</span>
+              <span class="character-image-preview character-avatar-preview" id="avatarPreview">
+                <img alt="" hidden>
+                <span>Pratinjau foto profil</span>
+              </span>
+            </label>
+            <label class="game-upload-field" for="participantBackground">
+              <span class="game-upload-title">Background kartu <small>Opsional</small></span>
+              <input id="participantBackground" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="participantBackgroundHelp">
+              <span class="game-upload-help" id="participantBackgroundHelp">Gambar kartun untuk latar kartu · maks. 8 MB</span>
+              <span class="character-image-preview character-background-preview" id="backgroundPreview">
+                <img alt="" hidden>
+                <span>Pratinjau background</span>
+              </span>
+            </label>
+          </div>
         </form>
-        <p class="section-caption mt-2 mb-0" id="participantSearchHelp">Ketik nama lalu tekan Enter atau klik tombol. Maksimal 64 peserta.</p>
+        <p class="section-caption mt-2 mb-0" id="participantSearchHelp">Ketik nama, pilih gambar bila perlu, lalu klik kartu saran atau tombol. Maksimal 64 peserta.</p>
         <div class="participant-suggestions" id="participantSuggestions" aria-live="polite"></div>
         <p class="game-feedback" id="gameFeedback" role="status" aria-live="polite"></p>
 
@@ -114,7 +136,7 @@ $gameCategories = [
           <button class="btn btn-outline-secondary" id="editParticipantsButton" type="button" hidden>Ubah daftar peserta</button>
           <button class="btn btn-outline-danger" id="clearTournamentButton" type="button" hidden>Hapus turnamen</button>
         </div>
-        <p class="game-storage-note mb-0">Data turnamen tersimpan di browser komputer ini. Buka dari browser/perangkat yang sama untuk melanjutkan.</p>
+        <p class="game-storage-note mb-0">Data turnamen dan gambar kartu tersimpan di browser komputer ini. Buka dari browser/perangkat yang sama untuk melanjutkan.</p>
         <p class="game-storage-warning mb-0" id="storageWarning" role="alert" hidden></p>
       </section>
 

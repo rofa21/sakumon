@@ -2,6 +2,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const storageKey = "sakumon.tournament.v1";
   const form = document.querySelector("#participantForm");
   const search = document.querySelector("#participantSearch");
+  const addParticipantButton = document.querySelector("#addParticipantButton");
+  const avatarInput = document.querySelector("#participantAvatar");
+  const backgroundInput = document.querySelector("#participantBackground");
+  const avatarPreview = document.querySelector("#avatarPreview");
+  const backgroundPreview = document.querySelector("#backgroundPreview");
   const suggestions = document.querySelector("#participantSuggestions");
   const roster = document.querySelector("#participantRoster");
   const feedback = document.querySelector("#gameFeedback");
@@ -19,17 +24,37 @@ document.addEventListener("DOMContentLoaded", () => {
   const emptyState = document.querySelector("#bracketEmptyState");
   const bracket = document.querySelector("#tournamentBracket");
   const defaultState = () => ({ participants: [], rounds: null, view: "focus" });
+  const mediaDatabaseName = "sakumonTournamentMedia";
+  const mediaStoreName = "characterCards";
   let state = defaultState();
   let storageAvailable = true;
+  let mediaStorageAvailable = Boolean(window.indexedDB);
+  let mediaDatabasePromise = null;
+  let addingParticipant = false;
+  let avatarPreviewUrl = null;
+  let backgroundPreviewUrl = null;
+  const characterMedia = new Map();
+  const storageWarnings = { local: "", media: "" };
 
   const setFeedback = (message, type) => {
     feedback.textContent = message;
     feedback.className = `game-feedback${type ? ` is-${type}` : ""}`;
   };
 
-  const showStorageWarning = (message) => {
-    storageWarning.textContent = message;
-    storageWarning.hidden = false;
+  const renderStorageWarnings = () => {
+    const messages = Object.values(storageWarnings).filter(Boolean);
+    storageWarning.textContent = messages.join(" ");
+    storageWarning.hidden = messages.length === 0;
+  };
+
+  const showStorageWarning = (message, category) => {
+    storageWarnings[category] = message;
+    renderStorageWarnings();
+  };
+
+  const clearStorageWarning = (category) => {
+    storageWarnings[category] = "";
+    renderStorageWarnings();
   };
 
   const isValidState = (value) => {
@@ -74,14 +99,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (savedState !== null) {
       const parsedState = JSON.parse(savedState);
       if (!isValidState(parsedState)) {
-        showStorageWarning("Data turnamen di browser tidak valid. Buat bagan baru untuk memulai lagi.");
+        showStorageWarning("Data turnamen di browser tidak valid. Buat bagan baru untuk memulai lagi.", "local");
       } else {
         state = parsedState;
       }
     }
   } catch (error) {
     storageAvailable = false;
-    showStorageWarning("Browser tidak dapat membaca penyimpanan turnamen. Perubahan mungkin tidak tersimpan.");
+    showStorageWarning("Browser tidak dapat membaca penyimpanan turnamen. Perubahan mungkin tidak tersimpan.", "local");
     console.error("Unable to load tournament data:", error);
   }
 
@@ -89,12 +114,162 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!storageAvailable) return;
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(state));
-      storageWarning.hidden = true;
+      clearStorageWarning("local");
     } catch (error) {
       storageAvailable = false;
-      showStorageWarning("Gagal menyimpan turnamen di browser. Periksa ruang penyimpanan atau izin browser.");
+      showStorageWarning("Gagal menyimpan turnamen di browser. Periksa ruang penyimpanan atau izin browser.", "local");
       console.error("Unable to save tournament data:", error);
     }
+  };
+
+  const requestResult = (request) => new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Permintaan penyimpanan gambar gagal."));
+  });
+
+  const getMediaDatabase = () => {
+    if (!mediaStorageAvailable) {
+      return Promise.reject(new Error("Penyimpanan gambar karakter tidak tersedia di browser ini."));
+    }
+    if (!mediaDatabasePromise) {
+      mediaDatabasePromise = new Promise((resolve, reject) => {
+        const request = window.indexedDB.open(mediaDatabaseName, 1);
+        request.onupgradeneeded = () => {
+          const database = request.result;
+          if (!database.objectStoreNames.contains(mediaStoreName)) {
+            database.createObjectStore(mediaStoreName, { keyPath: "participantId" });
+          }
+        };
+        request.onsuccess = () => {
+          const database = request.result;
+          database.onversionchange = () => database.close();
+          resolve(database);
+        };
+        request.onerror = () => reject(request.error || new Error("Database gambar karakter gagal dibuka."));
+        request.onblocked = () => reject(new Error("Database gambar karakter sedang dipakai tab lain."));
+      }).catch((error) => {
+        mediaDatabasePromise = null;
+        throw error;
+      });
+    }
+    return mediaDatabasePromise;
+  };
+
+  const updateMediaStore = async (update) => {
+    const database = await getMediaDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(mediaStoreName, "readwrite");
+      update(transaction.objectStore(mediaStoreName));
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error("Perubahan gambar karakter gagal."));
+      transaction.onabort = () => reject(transaction.error || new Error("Penyimpanan gambar karakter dibatalkan."));
+    });
+  };
+
+  const storeCharacterMedia = async (participantId, media) => {
+    await updateMediaStore((store) => {
+      store.put({
+        participantId,
+        avatar: media.avatar,
+        background: media.background
+      });
+    });
+    characterMedia.set(participantId, media);
+    clearStorageWarning("media");
+  };
+
+  const deleteCharacterMedia = async (participantId) => {
+    await updateMediaStore((store) => store.delete(participantId));
+    characterMedia.delete(participantId);
+    clearStorageWarning("media");
+  };
+
+  const clearCharacterMedia = async () => {
+    await updateMediaStore((store) => store.clear());
+    characterMedia.clear();
+    clearStorageWarning("media");
+  };
+
+  const loadCharacterMedia = async () => {
+    if (!mediaStorageAvailable) return;
+    try {
+      const database = await getMediaDatabase();
+      const request = database.transaction(mediaStoreName, "readonly")
+        .objectStore(mediaStoreName)
+        .getAll();
+      const storedCards = await requestResult(request);
+      storedCards.forEach((card) => {
+        if (card && typeof card.participantId === "string") {
+          characterMedia.set(card.participantId, {
+            avatar: typeof card.avatar === "string" ? card.avatar : null,
+            background: typeof card.background === "string" ? card.background : null
+          });
+        }
+      });
+      clearStorageWarning("media");
+    } catch (error) {
+      mediaStorageAvailable = false;
+      showStorageWarning("Gambar kartu karakter tidak dapat dimuat. Nama peserta tetap tersedia.", "media");
+      console.error("Unable to load character card images:", error);
+    }
+    render();
+  };
+
+  const imageFileToDataUrl = async (file, label, maxDimension) => {
+    if (!file) return null;
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (!allowedTypes.includes(file.type)) {
+      throw new Error(`${label}: pilih file JPG, PNG, WebP, atau GIF.`);
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      throw new Error(`${label}: ukuran file maksimal 8 MB.`);
+    }
+
+    const objectUrl = window.URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = objectUrl;
+      await image.decode();
+      const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Browser tidak dapat memproses gambar.");
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const webpImage = canvas.toDataURL("image/webp", 0.8);
+      return webpImage.startsWith("data:image/webp")
+        ? webpImage
+        : canvas.toDataURL("image/jpeg", 0.82);
+    } catch (error) {
+      if (error instanceof Error && error.message === "Browser tidak dapat memproses gambar.") {
+        throw error;
+      }
+      throw new Error(`${label}: gambar tidak bisa dibaca. Coba pilih file gambar lain.`);
+    } finally {
+      window.URL.revokeObjectURL(objectUrl);
+    }
+  };
+
+  const updateImagePreview = (input, preview, oldUrl) => {
+    const image = preview.querySelector("img");
+    const placeholder = preview.querySelector("span");
+    if (oldUrl) window.URL.revokeObjectURL(oldUrl);
+    const file = input.files[0];
+    if (!file) {
+      image.removeAttribute("src");
+      image.hidden = true;
+      placeholder.hidden = false;
+      preview.classList.remove("has-image");
+      return null;
+    }
+
+    const url = window.URL.createObjectURL(file);
+    image.src = url;
+    image.hidden = false;
+    placeholder.hidden = true;
+    preview.classList.add("has-image");
+    return url;
   };
 
   const participantById = (id) => state.participants.find((participant) => participant.id === id) || null;
@@ -171,21 +346,48 @@ document.addEventListener("DOMContentLoaded", () => {
     if (options.winner) button.classList.add("is-winner");
     if (options.onClick) button.addEventListener("click", options.onClick);
 
-    const emblem = document.createElement("span");
-    emblem.className = "fighter-emblem";
-    emblem.setAttribute("aria-hidden", "true");
-    emblem.textContent = participant ? participant.name.trim().charAt(0).toLocaleUpperCase("id") : "·";
+    const media = participant ? characterMedia.get(participant.id) : null;
+    if (media && media.background) {
+      button.classList.add("has-character-background");
+      const background = document.createElement("img");
+      background.className = "character-card-background";
+      background.src = media.background;
+      background.alt = "";
+      background.draggable = false;
+      const shade = document.createElement("span");
+      shade.className = "character-card-shade";
+      shade.setAttribute("aria-hidden", "true");
+      button.append(background, shade);
+    }
+
+    const surface = document.createElement("span");
+    surface.className = "fighter-surface";
+    if (media && media.avatar) {
+      const avatar = document.createElement("img");
+      avatar.className = "fighter-avatar";
+      avatar.src = media.avatar;
+      avatar.alt = "";
+      avatar.draggable = false;
+      surface.append(avatar);
+    } else {
+      const emblem = document.createElement("span");
+      emblem.className = "fighter-emblem";
+      emblem.setAttribute("aria-hidden", "true");
+      emblem.textContent = participant ? participant.name.trim().charAt(0).toLocaleUpperCase("id") : "·";
+      surface.append(emblem);
+    }
     const name = document.createElement("span");
     name.className = "fighter-name";
     name.textContent = participant ? participant.name : options.placeholder;
-    button.append(emblem, name);
+    surface.append(name);
     if (options.winner) {
       const winnerMark = document.createElement("span");
       winnerMark.className = "fighter-winner-mark";
       winnerMark.setAttribute("aria-label", "Pemenang terpilih");
       winnerMark.textContent = "✓";
-      button.append(winnerMark);
+      surface.append(winnerMark);
     }
+    button.append(surface);
     return button;
   };
 
@@ -235,15 +437,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const title = document.createElement("strong");
     title.textContent = name;
     const caption = document.createElement("small");
-    caption.textContent = "Tambahkan nama ini sebagai peserta";
+    caption.textContent = avatarInput.files.length || backgroundInput.files.length
+      ? "Buat kartu dengan gambar yang dipilih"
+      : "Tambahkan nama ini sebagai peserta";
     description.append(title, caption);
     button.append(plus, description);
-    button.disabled = state.participants.length >= 64;
+    button.disabled = addingParticipant || state.participants.length >= 64;
     button.addEventListener("click", () => addParticipant(name));
     suggestions.append(button);
   };
 
-  const addParticipant = (rawName) => {
+  const addParticipant = async (rawName) => {
     const name = rawName.trim();
     if (!name) {
       setFeedback("Ketik nama peserta terlebih dahulu.", "error");
@@ -264,29 +468,64 @@ document.addEventListener("DOMContentLoaded", () => {
       setFeedback("Nama tersebut sudah ada di daftar peserta.", "error");
       return false;
     }
+    if (addingParticipant) return false;
 
     const id = window.crypto && typeof window.crypto.randomUUID === "function"
       ? window.crypto.randomUUID()
       : `participant-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    state.participants.push({ id, name });
-    search.value = "";
-    persistState();
-    setFeedback(`${name} ditambahkan ke daftar peserta.`, "success");
+    addingParticipant = true;
+    renderRoster();
+    let added = false;
+
+    try {
+      const [avatar, background] = await Promise.all([
+        imageFileToDataUrl(avatarInput.files[0], "Foto profil", 360),
+        imageFileToDataUrl(backgroundInput.files[0], "Background kartu", 960)
+      ]);
+      const media = { avatar, background };
+      if (avatar || background) {
+        try {
+          await storeCharacterMedia(id, media);
+        } catch (error) {
+          showStorageWarning("Gambar kartu gagal disimpan. Coba lagi atau lanjutkan tanpa gambar.", "media");
+          console.error("Unable to save character card images:", error);
+          throw new Error("Penyimpanan gambar karakter gagal. Periksa ruang dan izin penyimpanan browser.");
+        }
+      }
+
+      state.participants.push({ id, name });
+      search.value = "";
+      avatarInput.value = "";
+      backgroundInput.value = "";
+      avatarPreviewUrl = updateImagePreview(avatarInput, avatarPreview, avatarPreviewUrl);
+      backgroundPreviewUrl = updateImagePreview(backgroundInput, backgroundPreview, backgroundPreviewUrl);
+      persistState();
+      setFeedback(`Kartu karakter ${name} ditambahkan ke daftar peserta.`, "success");
+      added = true;
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : "Kartu karakter gagal dibuat.", "error");
+    } finally {
+      addingParticipant = false;
+    }
+
     render();
-    search.focus();
-    return true;
+    if (added) search.focus();
+    return added;
   };
 
   const renderRoster = () => {
     roster.replaceChildren();
     participantCount.textContent = `${state.participants.length} peserta`;
-    const canEdit = !state.rounds;
+    const canEdit = !state.rounds && !addingParticipant;
     search.disabled = !canEdit;
-    document.querySelector("#addParticipantButton").disabled = !canEdit;
-    startButton.disabled = state.participants.length < 2;
+    addParticipantButton.disabled = !canEdit;
+    avatarInput.disabled = !canEdit;
+    backgroundInput.disabled = !canEdit;
+    startButton.disabled = addingParticipant || state.participants.length < 2;
     startButton.textContent = state.rounds ? "Buat ulang bagan" : "Buat bagan turnamen";
     editButton.hidden = !state.rounds;
     clearButton.hidden = state.participants.length === 0;
+    clearButton.disabled = addingParticipant;
 
     if (state.participants.length >= 2) {
       const slots = nextPowerOfTwo(state.participants.length);
@@ -307,13 +546,40 @@ document.addEventListener("DOMContentLoaded", () => {
     state.participants.forEach((participant, index) => {
       const card = document.createElement("div");
       card.className = "participant-roster-card";
-      const number = document.createElement("span");
-      number.className = "participant-roster-number";
-      number.textContent = String(index + 1).padStart(2, "0");
+      const media = characterMedia.get(participant.id);
+      if (media && media.background) {
+        card.classList.add("has-character-background");
+        const background = document.createElement("img");
+        background.className = "character-card-background";
+        background.src = media.background;
+        background.alt = "";
+        background.draggable = false;
+        const shade = document.createElement("span");
+        shade.className = "character-card-shade";
+        shade.setAttribute("aria-hidden", "true");
+        card.append(background, shade);
+      }
+
+      const content = document.createElement("div");
+      content.className = "participant-roster-content";
+      if (media && media.avatar) {
+        const avatar = document.createElement("img");
+        avatar.className = "participant-roster-avatar";
+        avatar.src = media.avatar;
+        avatar.alt = "";
+        avatar.draggable = false;
+        content.append(avatar);
+      } else {
+        const number = document.createElement("span");
+        number.className = "participant-roster-number";
+        number.textContent = String(index + 1).padStart(2, "0");
+        content.append(number);
+      }
       const name = document.createElement("strong");
       name.className = "participant-roster-name";
       name.textContent = participant.name;
-      card.append(number, name);
+      content.append(name);
+      card.append(content);
 
       if (canEdit) {
         const removeButton = document.createElement("button");
@@ -321,11 +587,19 @@ document.addEventListener("DOMContentLoaded", () => {
         removeButton.className = "participant-remove";
         removeButton.setAttribute("aria-label", `Hapus peserta ${participant.name}`);
         removeButton.textContent = "×";
-        removeButton.addEventListener("click", () => {
+        removeButton.addEventListener("click", async () => {
           state.participants = state.participants.filter((entry) => entry.id !== participant.id);
           persistState();
           setFeedback(`${participant.name} dihapus dari daftar.`, "");
           render();
+          if (media) {
+            try {
+              await deleteCharacterMedia(participant.id);
+            } catch (error) {
+              showStorageWarning("Gambar peserta yang dihapus gagal dibersihkan dari penyimpanan browser.", "media");
+              console.error("Unable to delete character card images:", error);
+            }
+          }
         });
         card.append(removeButton);
       }
@@ -591,9 +865,17 @@ document.addEventListener("DOMContentLoaded", () => {
     addParticipant(search.value);
   });
   search.addEventListener("input", renderSuggestions);
+  avatarInput.addEventListener("change", () => {
+    avatarPreviewUrl = updateImagePreview(avatarInput, avatarPreview, avatarPreviewUrl);
+    renderSuggestions();
+  });
+  backgroundInput.addEventListener("change", () => {
+    backgroundPreviewUrl = updateImagePreview(backgroundInput, backgroundPreview, backgroundPreviewUrl);
+    renderSuggestions();
+  });
 
   startButton.addEventListener("click", () => {
-    if (state.participants.length < 2) return;
+    if (addingParticipant || state.participants.length < 2) return;
     if (state.rounds && !window.confirm("Buat ulang bagan? Hasil pertandingan yang sekarang akan dihapus.")) return;
 
     const slotCount = nextPowerOfTwo(state.participants.length);
@@ -616,12 +898,19 @@ document.addEventListener("DOMContentLoaded", () => {
     render();
   });
 
-  clearButton.addEventListener("click", () => {
+  clearButton.addEventListener("click", async () => {
+    if (addingParticipant) return;
     if (!window.confirm("Hapus semua peserta dan hasil turnamen dari browser ini?")) return;
     state = defaultState();
     persistState();
     setFeedback("Daftar peserta dan turnamen sudah dihapus.", "");
     render();
+    try {
+      await clearCharacterMedia();
+    } catch (error) {
+      showStorageWarning("Daftar peserta dihapus, tetapi sebagian gambar karakter gagal dibersihkan.", "media");
+      console.error("Unable to clear character card images:", error);
+    }
   });
 
   focusViewButton.addEventListener("click", () => {
@@ -637,4 +926,5 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("resize", () => window.requestAnimationFrame(drawConnectors));
 
   render();
+  loadCharacterMedia();
 });
