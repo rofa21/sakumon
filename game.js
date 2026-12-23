@@ -540,6 +540,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const summary = document.createElement("button");
         summary.type = "button";
         summary.className = "character-library-summary";
+        summary.classList.toggle("is-registered", isRegistered);
         summary.setAttribute("aria-expanded", String(isExpanded));
 
         const summaryCopy = document.createElement("span");
@@ -549,13 +550,17 @@ document.addEventListener("DOMContentLoaded", () => {
         summaryName.textContent = character.name;
         summaryCopy.append(summaryName);
 
-        const summaryStatus = document.createElement("span");
-        summaryStatus.className = "character-library-summary-status";
-        summaryStatus.textContent = isRegistered ? "Di bagan" : "Lihat kartu";
+        const summaryStatus = isRegistered ? document.createElement("span") : null;
+        if (summaryStatus) {
+          summaryStatus.className = "character-library-summary-status";
+          summaryStatus.textContent = "Di bagan";
+        }
         const chevron = document.createElement("span");
         chevron.className = "character-library-chevron";
         chevron.setAttribute("aria-hidden", "true");
-        summary.append(summaryCopy, summaryStatus, chevron);
+        summary.append(summaryCopy);
+        if (summaryStatus) summary.append(summaryStatus);
+        summary.append(chevron);
 
         const details = document.createElement("div");
         details.className = "character-library-details";

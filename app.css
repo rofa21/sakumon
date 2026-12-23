@@ -2618,8 +2618,10 @@ body {
 }
 
 .character-library-category-items {
-  display: grid;
-  gap: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 7px;
   padding: 8px;
   border-top: 1px solid #edf1ed;
 }
@@ -2629,6 +2631,9 @@ body {
 }
 
 .character-library-entry {
+  width: fit-content;
+  max-width: 100%;
+  flex: 0 1 auto;
   overflow: hidden;
   border: 1px solid #dfe9e1;
   border-radius: 12px;
@@ -2637,15 +2642,20 @@ body {
 
 .character-library-summary {
   display: grid;
-  width: 100%;
-  grid-template-columns: minmax(0, 1fr) auto 12px;
+  width: fit-content;
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr) 12px;
   align-items: center;
-  gap: 12px;
-  padding: 11px 14px;
+  gap: 10px;
+  padding: 8px 11px;
   border: 0;
   color: var(--ink);
   background: #fff;
   text-align: left;
+}
+
+.character-library-summary.is-registered {
+  grid-template-columns: minmax(0, 1fr) auto 12px;
 }
 
 .character-library-summary:hover {
@@ -2660,13 +2670,13 @@ body {
 .character-library-summary-copy {
   display: grid;
   min-width: 0;
+  max-width: 250px;
 }
 
 .character-library-summary-name {
-  overflow: hidden;
   font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .character-library-summary-status {
@@ -2862,9 +2872,13 @@ body {
   }
 
   .character-library-summary {
-    grid-template-columns: minmax(0, 1fr) auto 10px;
+    grid-template-columns: minmax(0, 1fr) 10px;
     gap: 8px;
-    padding: 10px 11px;
+    padding: 8px 10px;
+  }
+
+  .character-library-summary.is-registered {
+    grid-template-columns: minmax(0, 1fr) auto 10px;
   }
 
   .character-library-category-toggle {
