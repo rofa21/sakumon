@@ -1302,3 +1302,823 @@ body {
     padding-left: 18px;
   }
 }
+
+.game-content-wrap {
+  max-width: 1800px;
+}
+
+.game-page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 18px;
+}
+
+.game-setup-card {
+  height: auto;
+  padding: clamp(18px, 2.5vw, 28px);
+}
+
+.game-section-heading,
+.participant-list-heading,
+.game-bracket-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.game-count-badge {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border: 1px solid #d5e8d9;
+  border-radius: 999px;
+  color: #17684f;
+  background: #edf7ec;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.game-search-form {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.game-search-form .form-control {
+  min-width: 0;
+  min-height: 48px;
+  flex: 1;
+}
+
+.game-search-form .btn {
+  flex: 0 0 auto;
+  min-height: 48px;
+}
+
+.participant-suggestions {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.participant-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #dce8df;
+  border-radius: 13px;
+  color: var(--ink);
+  background: #f9fcf8;
+  text-align: left;
+}
+
+.participant-suggestion-add {
+  transition: border-color .18s ease, background-color .18s ease, transform .18s ease;
+}
+
+.participant-suggestion-add:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #9dc9aa;
+  background: #f0f8ef;
+}
+
+.participant-suggestion-add:disabled {
+  opacity: .6;
+}
+
+.participant-suggestion-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.suggestion-plus {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border-radius: 11px;
+  color: #fff;
+  background: var(--green);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.suggestion-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.suggestion-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestion-copy small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.game-feedback {
+  min-height: 0;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.game-feedback:empty {
+  display: none;
+}
+
+.game-feedback.is-success {
+  color: #17684f;
+}
+
+.game-feedback.is-error,
+.game-storage-warning {
+  color: #a22d2d;
+}
+
+.participant-list-heading {
+  margin-top: 24px;
+}
+
+.participant-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.participant-roster-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed #dce8df;
+  border-radius: 13px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.participant-roster-card {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid #e3ebe5;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.participant-roster-number {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  place-items: center;
+  border-radius: 10px;
+  color: #17684f;
+  background: #edf7ec;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.participant-roster-name {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.participant-remove {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  color: #8d5b5b;
+  background: transparent;
+  font-size: 21px;
+}
+
+.participant-remove:hover {
+  color: #a22d2d;
+  background: #fff0ef;
+}
+
+.game-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 18px;
+}
+
+.game-storage-note,
+.game-storage-warning {
+  margin-top: 12px;
+  font-size: 11px;
+}
+
+.game-storage-note {
+  color: var(--muted);
+}
+
+.game-bracket-section {
+  min-width: 0;
+}
+
+.game-bracket-toolbar {
+  margin-bottom: 14px;
+}
+
+.game-view-switch {
+  flex: 0 0 auto;
+}
+
+.game-view-switch .btn {
+  min-height: 38px;
+  white-space: nowrap;
+}
+
+.duel-stage {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  margin-bottom: 16px;
+  padding: clamp(18px, 3vw, 30px);
+  overflow: hidden;
+  border: 1px solid #d8e9dc;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(211, 239, 131, .24), transparent 55%),
+    linear-gradient(135deg, #f8fcf4, #eaf5ec);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.duel-stage-heading {
+  display: grid;
+  gap: 4px;
+}
+
+.duel-stage-heading strong {
+  color: var(--sidebar);
+  font-size: 20px;
+}
+
+.duel-stage-heading span,
+.duel-stage-idle > span,
+.duel-stage-champion > span:last-child {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.duel-showdown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(8px, 2.2vw, 24px);
+  width: min(100%, 980px);
+  margin: 0 auto;
+}
+
+.duel-fighter {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 146px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  border: 2px solid rgba(22, 118, 94, .18);
+  border-radius: 19px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, .95);
+  box-shadow: 0 14px 28px rgba(27, 55, 45, .09);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  animation: duel-card-arrive .45s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.duel-fighter-left {
+  animation-delay: .04s;
+}
+
+.duel-fighter-right {
+  animation-delay: .12s;
+}
+
+.duel-fighter:hover {
+  transform: translateY(-4px) scale(1.025);
+  border-color: var(--green);
+  box-shadow: 0 18px 34px rgba(27, 55, 45, .15);
+}
+
+.duel-fighter .fighter-emblem {
+  width: 64px;
+  height: 64px;
+  flex-basis: 64px;
+  border-radius: 20px;
+  font-size: 28px;
+}
+
+.duel-fighter .fighter-name {
+  font-size: clamp(15px, 2vw, 22px);
+  font-weight: 780;
+}
+
+.sword-clash {
+  position: relative;
+  display: grid;
+  min-height: 80px;
+  place-items: center;
+  color: #a16d17;
+}
+
+.sword-clash span {
+  position: absolute;
+  display: block;
+  font-size: 54px;
+  line-height: 1;
+  text-shadow: 0 4px 12px rgba(119, 89, 29, .22);
+}
+
+.sword-clash span:first-child {
+  animation: sword-strike-left .9s ease-in-out infinite alternate;
+}
+
+.sword-clash span:last-child {
+  animation: sword-strike-right .9s ease-in-out infinite alternate;
+}
+
+.duel-stage-idle,
+.duel-stage-champion {
+  min-height: 145px;
+  align-content: center;
+  justify-items: center;
+}
+
+.duel-stage-idle > strong,
+.duel-stage-champion > strong {
+  color: var(--sidebar);
+  font-size: 18px;
+}
+
+.duel-stage-champion {
+  border-color: #eadb9d;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(255, 224, 122, .34), transparent 60%),
+    linear-gradient(135deg, #fffdf3, #f8f1d9);
+}
+
+.duel-champion-trophy {
+  font-size: 42px;
+  animation: champion-pop .55s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.duel-stage.is-hidden-in-overview {
+  display: none;
+}
+
+.bracket-viewport {
+  min-width: 0;
+  min-height: 190px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 254, 250, .96);
+  box-shadow: var(--shadow-card);
+  scrollbar-color: #aabdb0 #edf1ec;
+  scrollbar-width: thin;
+}
+
+.bracket-empty-state {
+  display: grid;
+  min-height: 190px;
+  align-content: center;
+  justify-items: center;
+  gap: 7px;
+  padding: 24px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.bracket-empty-state[hidden] {
+  display: none;
+}
+
+.bracket-empty-state strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.bracket-empty-icon {
+  margin-bottom: 3px;
+  font-size: 30px;
+}
+
+.bracket-board {
+  --bracket-node-height: 118px;
+  --bracket-base-gap: 26px;
+  position: relative;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  align-items: flex-start;
+  gap: 30px;
+  padding: 22px 26px 30px;
+}
+
+.bracket-board.is-overview {
+  --bracket-node-height: 82px;
+  --bracket-base-gap: 18px;
+  gap: 22px;
+  padding: 16px 18px 22px;
+}
+
+.bracket-connectors {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.bracket-connector {
+  fill: none;
+  stroke: #c5d3c8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  transition: stroke .25s ease, opacity .25s ease;
+}
+
+.bracket-connector.is-advanced {
+  stroke: #68a96f;
+  stroke-dasharray: 7 6;
+  animation: bracket-advance .65s ease-out both;
+}
+
+.bracket-round {
+  position: relative;
+  z-index: 1;
+  width: 218px;
+  flex: 0 0 218px;
+}
+
+.is-overview .bracket-round {
+  width: 166px;
+  flex-basis: 166px;
+}
+
+.bracket-round-title {
+  display: flex;
+  min-height: 35px;
+  align-items: flex-start;
+  justify-content: center;
+  margin: 0;
+  color: var(--sidebar);
+  font-size: 12px;
+  font-weight: 760;
+  text-align: center;
+}
+
+.bracket-round-matches {
+  display: flex;
+  flex-direction: column;
+  gap: var(--round-gap, 26px);
+  padding-top: var(--round-offset, 0);
+}
+
+.bracket-match {
+  display: flex;
+  height: var(--bracket-node-height);
+  flex: 0 0 var(--bracket-node-height);
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  overflow: hidden;
+  border: 1px solid #dfe9e1;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 5px 14px rgba(27, 55, 45, .05);
+}
+
+.bracket-match-meta,
+.bracket-match-status {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bracket-match-meta {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.bracket-match-status {
+  min-height: 12px;
+}
+
+.bracket-match-fighters {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.match-player {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 7px;
+  overflow: hidden;
+  border: 1px solid #e1e9e2;
+  border-radius: 8px;
+  color: var(--ink);
+  background: #f9fbf8;
+  text-align: left;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.match-player:not(:disabled):hover {
+  border-color: #94c2a0;
+  background: #edf7ec;
+}
+
+.match-player:disabled {
+  color: #99a59e;
+  background: #f7f8f6;
+  opacity: .78;
+}
+
+.match-player.is-winner {
+  border-color: #85b790;
+  color: #14583e;
+  background: #e8f5e8;
+}
+
+.match-player.is-bye {
+  justify-content: center;
+  border-style: dashed;
+  background: #fafbf9;
+}
+
+.fighter-emblem {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  place-items: center;
+  border-radius: 8px;
+  color: #17684f;
+  background: #e5f1e6;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.fighter-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fighter-winner-mark {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #268252;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.bracket-versus {
+  display: block;
+  flex: 0 0 10px;
+  color: #98a69d;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 10px;
+  text-align: center;
+}
+
+.bracket-board.is-overview .bracket-match {
+  gap: 2px;
+  padding: 5px;
+  border-radius: 10px;
+}
+
+.bracket-board.is-overview .bracket-match-meta,
+.bracket-board.is-overview .bracket-match-status {
+  font-size: 8px;
+  line-height: 9px;
+}
+
+.bracket-board.is-overview .bracket-match-status {
+  min-height: 9px;
+}
+
+.bracket-board.is-overview .bracket-match-fighters {
+  gap: 1px;
+}
+
+.bracket-board.is-overview .match-player {
+  gap: 4px;
+  padding: 1px 4px;
+  border-radius: 6px;
+}
+
+.bracket-board.is-overview .fighter-emblem {
+  width: 18px;
+  height: 18px;
+  flex-basis: 18px;
+  border-radius: 6px;
+  font-size: 9px;
+}
+
+.bracket-board.is-overview .fighter-name {
+  font-size: 9px;
+}
+
+.bracket-board.is-overview .fighter-winner-mark {
+  width: 14px;
+  height: 14px;
+  flex-basis: 14px;
+  font-size: 9px;
+}
+
+.bracket-board.is-overview .bracket-versus {
+  flex-basis: 7px;
+  font-size: 7px;
+  line-height: 7px;
+}
+
+@keyframes duel-card-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sword-strike-left {
+  from {
+    transform: translate(-7px, 4px) rotate(-18deg);
+  }
+  to {
+    transform: translate(4px, -3px) rotate(12deg);
+  }
+}
+
+@keyframes sword-strike-right {
+  from {
+    transform: translate(7px, 4px) scaleX(-1) rotate(-18deg);
+  }
+  to {
+    transform: translate(-4px, -3px) scaleX(-1) rotate(12deg);
+  }
+}
+
+@keyframes bracket-advance {
+  from {
+    stroke-dashoffset: 28;
+    opacity: .35;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes champion-pop {
+  from {
+    transform: scale(.65) rotate(-12deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .game-content-wrap {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .game-search-form {
+    flex-direction: column;
+  }
+
+  .game-search-form .btn {
+    width: 100%;
+  }
+
+  .game-bracket-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .game-view-switch {
+    width: 100%;
+  }
+
+  .game-view-switch .btn {
+    flex: 1;
+  }
+
+  .duel-showdown {
+    grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
+    gap: 5px;
+  }
+
+  .duel-fighter {
+    min-height: 120px;
+    gap: 7px;
+    padding: 10px 6px;
+    border-radius: 14px;
+  }
+
+  .duel-fighter .fighter-emblem {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+    border-radius: 15px;
+    font-size: 22px;
+  }
+
+  .duel-fighter .fighter-name {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .sword-clash span {
+    font-size: 38px;
+  }
+
+  .bracket-board {
+    gap: 18px;
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .bracket-round {
+    width: 190px;
+    flex-basis: 190px;
+  }
+
+  .bracket-board.is-overview {
+    gap: 14px;
+  }
+
+  .bracket-board.is-overview .bracket-round {
+    width: 148px;
+    flex-basis: 148px;
+  }
+
+  .game-setup-actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duel-fighter,
+  .sword-clash span,
+  .bracket-connector.is-advanced,
+  .duel-champion-trophy {
+    animation: none !important;
+  }
+}

@@ -763,6 +763,7 @@ if ($selectedCategorySlug !== ''):
       <a class="side-link" href="contoh.php#dashboard"><span>🏠</span> Dashboard</a>
       <a class="side-link" href="contoh.php#anggaran"><span>🎯</span> Anggaran</a>
       <a class="side-link" href="transaksi.php"><span>📋</span> Transaksi</a>
+      <a class="side-link" href="game.php"><span>⚔️</span> GAME</a>
     </nav>
     <div class="side-label">Kebutuhanku</div>
     <nav aria-label="Menu kebutuhan">
@@ -1095,6 +1096,7 @@ if ($selectedCategorySlug !== ''):
   <div class="offcanvas-body p-2">
     <a class="side-link" href="contoh.php#dashboard">🏠 Dashboard</a>
     <a class="side-link" href="transaksi.php">📋 Transaksi</a>
+    <a class="side-link" href="game.php">⚔️ GAME</a>
     <?php foreach (EXPENSE_CATEGORIES as $key => $category): ?>
       <a class="side-link <?= $key === $selectedCategorySlug ? 'active' : '' ?>" href="kebutuhan.php?kategori=<?= h($key) ?>">
         <?= h($category['icon']) ?> <?= h($category['label']) ?>
@@ -1161,6 +1163,7 @@ if ($isTransactionPage):
       <a class="side-link" href="contoh.php#dashboard"><span>🏠</span> Dashboard</a>
       <a class="side-link" href="contoh.php#anggaran"><span>🎯</span> Anggaran</a>
       <a class="side-link active" href="transaksi.php"><span>📋</span> Transaksi</a>
+      <a class="side-link" href="game.php"><span>⚔️</span> GAME</a>
     </nav>
     <div class="side-label">Kebutuhanku</div>
     <nav aria-label="Menu kebutuhan">
@@ -1375,6 +1378,7 @@ if ($isTransactionPage):
   <div class="offcanvas-body p-2">
     <a class="side-link" href="contoh.php#dashboard">🏠 Dashboard</a>
     <a class="side-link active" href="transaksi.php">📋 Transaksi</a>
+    <a class="side-link" href="game.php">⚔️ GAME</a>
     <div class="side-label">Kebutuhanku</div>
     <?php foreach (EXPENSE_CATEGORIES as $key => $category): ?>
       <a class="side-link" href="kebutuhan.php?kategori=<?= h($key) ?>"><?= h($category['icon']) ?> <?= h($category['label']) ?></a>
@@ -1416,6 +1420,7 @@ endif;
       <a class="side-link active" href="contoh.php#dashboard"><span>🏠</span> Dashboard</a>
       <a class="side-link" href="contoh.php#anggaran"><span>🎯</span> Anggaran</a>
       <a class="side-link" href="transaksi.php"><span>📋</span> Transaksi</a>
+      <a class="side-link" href="game.php"><span>⚔️</span> GAME</a>
     </nav>
     <div class="side-label">Kebutuhanku</div>
     <nav aria-label="Menu kebutuhan">
@@ -1674,6 +1679,7 @@ endif;
     <a class="side-link" href="contoh.php#dashboard">🏠 Dashboard</a>
     <a class="side-link" href="contoh.php#anggaran">🎯 Anggaran</a>
     <a class="side-link" href="transaksi.php">📋 Transaksi</a>
+    <a class="side-link" href="game.php">⚔️ GAME</a>
     <div class="side-label">Kebutuhanku</div>
     <?php foreach (EXPENSE_CATEGORIES as $key => $category): ?>
       <a class="side-link" href="kebutuhan.php?kategori=<?= h($key) ?>"><?= h($category['icon']) ?> <?= h($category['label']) ?></a>
