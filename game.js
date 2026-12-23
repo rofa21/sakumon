@@ -899,8 +899,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const showdown = document.createElement("div");
     showdown.className = "duel-showdown";
-    [activeMatch.firstPlayerId, activeMatch.secondPlayerId].forEach((playerId, index) => {
-      const participant = participantById(playerId);
+    const playerIds = [activeMatch.firstPlayerId, activeMatch.secondPlayerId];
+    const duelParticipants = playerIds.map((playerId) => participantById(playerId));
+    const isNarutoDuel = duelParticipants.some((participant) => (
+      participant && participant.category.toLocaleLowerCase("id").includes("naruto")
+    ));
+    playerIds.forEach((playerId, index) => {
+      const participant = duelParticipants[index];
       const card = createPlayerButton(participant, {
         className: `duel-fighter duel-fighter-${index === 0 ? "left" : "right"}`,
         disabled: false,
@@ -913,9 +918,29 @@ document.addEventListener("DOMContentLoaded", () => {
       showdown.append(card);
       if (index === 0) {
         const clash = document.createElement("div");
-        clash.className = "sword-clash";
-        clash.setAttribute("aria-label", "Dua pedang beradu");
-        clash.innerHTML = '<span aria-hidden="true">⚔</span><span aria-hidden="true">⚔</span>';
+        clash.className = isNarutoDuel ? "kunai-clash" : "sword-clash";
+        clash.setAttribute("role", "img");
+        clash.setAttribute("aria-label", isNarutoDuel ? "Dua kunai beradu" : "Dua pedang beradu");
+        if (isNarutoDuel) {
+          ["left", "right"].forEach((side) => {
+            const kunai = document.createElement("span");
+            kunai.className = `kunai kunai-${side}`;
+            kunai.setAttribute("aria-hidden", "true");
+            ["ring", "handle", "guard", "blade"].forEach((part) => {
+              const piece = document.createElement("span");
+              piece.className = `kunai-${part}`;
+              kunai.append(piece);
+            });
+            clash.append(kunai);
+          });
+          const impact = document.createElement("span");
+          impact.className = "kunai-impact";
+          impact.setAttribute("aria-hidden", "true");
+          impact.textContent = "✦";
+          clash.append(impact);
+        } else {
+          clash.innerHTML = '<span aria-hidden="true">⚔</span><span aria-hidden="true">⚔</span>';
+        }
         showdown.append(clash);
       }
     });
