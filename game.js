@@ -37,6 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let mediaStorageAvailable = Boolean(window.indexedDB);
   let mediaDatabasePromise = null;
   let savingCharacter = false;
+  let expandedCharacterId = null;
   let avatarPreviewUrl = null;
   let backgroundPreviewUrl = null;
   const characterMedia = new Map();
@@ -474,7 +475,52 @@ document.addEventListener("DOMContentLoaded", () => {
         : "Tidak ada kartu yang cocok dengan pencarian atau kategori ini.";
     }
 
-    visibleCharacters.forEach((character) => {
+    visibleCharacters.forEach((character, index) => {
+      const entry = document.createElement("article");
+      entry.className = "character-library-entry";
+      const isRegistered = state.participants.some((participant) => participant.id === character.id);
+      const isExpanded = expandedCharacterId === character.id;
+      const summary = document.createElement("button");
+      summary.type = "button";
+      summary.className = "character-library-summary";
+      summary.setAttribute("aria-expanded", String(isExpanded));
+
+      const summaryCopy = document.createElement("span");
+      summaryCopy.className = "character-library-summary-copy";
+      const summaryName = document.createElement("strong");
+      summaryName.className = "character-library-summary-name";
+      summaryName.textContent = character.name;
+      const summaryCategory = document.createElement("span");
+      summaryCategory.className = "character-library-summary-category";
+      summaryCategory.textContent = character.category;
+      summaryCopy.append(summaryName, summaryCategory);
+
+      const summaryStatus = document.createElement("span");
+      summaryStatus.className = "character-library-summary-status";
+      summaryStatus.textContent = isRegistered ? "Di bagan" : "Lihat kartu";
+      const chevron = document.createElement("span");
+      chevron.className = "character-library-chevron";
+      chevron.setAttribute("aria-hidden", "true");
+      summary.append(summaryCopy, summaryStatus, chevron);
+
+      const details = document.createElement("div");
+      details.className = "character-library-details";
+      details.id = `character-card-details-${index}`;
+      details.hidden = !isExpanded;
+      summary.setAttribute("aria-controls", details.id);
+      summary.addEventListener("click", () => {
+        const shouldExpand = expandedCharacterId !== character.id;
+        characterLibrary.querySelectorAll(".character-library-details").forEach((panel) => {
+          panel.hidden = true;
+        });
+        characterLibrary.querySelectorAll(".character-library-summary").forEach((button) => {
+          button.setAttribute("aria-expanded", "false");
+        });
+        expandedCharacterId = shouldExpand ? character.id : null;
+        details.hidden = !shouldExpand;
+        summary.setAttribute("aria-expanded", String(shouldExpand));
+      });
+
       const card = document.createElement("article");
       card.className = "character-library-card";
       const media = characterMedia.get(character.id);
@@ -518,7 +564,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const actions = document.createElement("div");
       actions.className = "character-library-actions";
-      const isRegistered = state.participants.some((participant) => participant.id === character.id);
       const addButton = document.createElement("button");
       addButton.type = "button";
       addButton.className = "btn btn-sm btn-success";
@@ -536,7 +581,9 @@ document.addEventListener("DOMContentLoaded", () => {
       deleteButton.addEventListener("click", () => deleteCharacter(character.id));
       actions.append(addButton, deleteButton);
       card.append(content, actions);
-      characterLibrary.append(card);
+      details.append(card);
+      entry.append(summary, details);
+      characterLibrary.append(entry);
     });
   };
 
@@ -632,6 +679,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!window.confirm(`Hapus kartu ${character.name} dari koleksi?`)) return;
 
     state.characters = state.characters.filter((entry) => entry.id !== characterId);
+    if (expandedCharacterId === characterId) expandedCharacterId = null;
     persistState();
     setFeedback(`Kartu ${character.name} dihapus dari koleksi.`, "");
     render();
@@ -997,8 +1045,14 @@ document.addEventListener("DOMContentLoaded", () => {
     event.preventDefault();
     saveCharacter();
   });
-  librarySearch.addEventListener("input", renderCharacterLibrary);
-  categoryFilter.addEventListener("change", renderCharacterLibrary);
+  librarySearch.addEventListener("input", () => {
+    expandedCharacterId = null;
+    renderCharacterLibrary();
+  });
+  categoryFilter.addEventListener("change", () => {
+    expandedCharacterId = null;
+    renderCharacterLibrary();
+  });
   avatarInput.addEventListener("change", () => {
     avatarPreviewUrl = updateImagePreview(avatarInput, avatarPreview, avatarPreviewUrl);
   });

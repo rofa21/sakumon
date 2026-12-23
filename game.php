@@ -152,7 +152,7 @@ $gameCategories = [
             </select>
           </div>
         </div>
-        <div class="character-library-grid" id="characterLibrary"></div>
+        <div class="character-library-list" id="characterLibrary"></div>
         <p class="character-library-empty mb-0" id="characterLibraryEmpty" role="status">Belum ada kartu tersimpan. Buat kartu karakter di atas terlebih dahulu.</p>
         <p class="game-storage-note mb-0">Koleksi karakter, foto, dan bagan tersimpan di browser komputer ini. Gunakan browser/perangkat yang sama untuk melanjutkan.</p>
       </section>
