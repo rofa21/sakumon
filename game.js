@@ -28,7 +28,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const bracketViewport = document.querySelector("#bracketViewport");
   const emptyState = document.querySelector("#bracketEmptyState");
   const bracket = document.querySelector("#tournamentBracket");
-  const defaultState = () => ({ characters: [], participants: [], rounds: null, view: "focus" });
+  const defaultState = () => ({
+    characters: [],
+    participants: [],
+    rounds: null,
+    view: "focus",
+    championAwardedId: null
+  });
   const mediaDatabaseName = "sakumonTournamentMedia";
   const mediaStoreName = "characterCards";
   const maxCharacters = 500;
@@ -49,6 +55,18 @@ document.addEventListener("DOMContentLoaded", () => {
     feedback.className = `game-feedback${type ? ` is-${type}` : ""}`;
   };
 
+  const createTournamentWinBadge = (count, className) => {
+    if (count < 1) return null;
+    const badge = document.createElement("span");
+    const label = `${count} kali juara turnamen`;
+    badge.className = className;
+    badge.textContent = `★ ${count}`;
+    badge.title = label;
+    badge.setAttribute("role", "img");
+    badge.setAttribute("aria-label", label);
+    return badge;
+  };
+
   const renderStorageWarnings = () => {
     const messages = Object.values(storageWarnings).filter(Boolean);
     storageWarning.textContent = messages.join(" ");
@@ -67,13 +85,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const normalizeState = (value) => {
     if (!value || !Array.isArray(value.participants)) return value;
-    const characters = Array.isArray(value.characters)
+    const storedCharacters = Array.isArray(value.characters)
       ? value.characters
       : value.participants.map((participant) => (
         participant && typeof participant === "object"
           ? { ...participant, category: "Lainnya" }
           : participant
       ));
+    const characters = storedCharacters.map((character) => (
+      character && typeof character === "object"
+        ? {
+          ...character,
+          tournamentWins: Number.isSafeInteger(character.tournamentWins) && character.tournamentWins >= 0
+            ? character.tournamentWins
+            : 0
+        }
+        : character
+    ));
     const charactersById = new Map(
       characters
         .filter((character) => character && typeof character.id === "string")
@@ -83,13 +111,38 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!participant || typeof participant !== "object") return participant;
       return charactersById.get(participant.id) || participant;
     });
-    return { ...value, characters, participants };
+    let championAwardedId = value.championAwardedId === undefined ? null : value.championAwardedId;
+    if (value.championAwardedId === undefined && Array.isArray(value.rounds) && value.rounds.length > 0) {
+      const finalRound = value.rounds[value.rounds.length - 1];
+      const finalMatch = Array.isArray(finalRound) && finalRound.length === 1 ? finalRound[0] : null;
+      const previousChampionId = finalMatch && typeof finalMatch.winnerId === "string"
+        ? finalMatch.winnerId
+        : null;
+      const previousChampion = charactersById.get(previousChampionId);
+      if (previousChampion && participants.some((participant) => participant && participant.id === previousChampionId)) {
+        const storedChampion = storedCharacters.find((character) => (
+          character && character.id === previousChampionId
+        ));
+        if (!storedChampion || !Number.isSafeInteger(storedChampion.tournamentWins)
+          || storedChampion.tournamentWins < 0) {
+          previousChampion.tournamentWins += 1;
+        }
+        championAwardedId = previousChampionId;
+      }
+    }
+    return {
+      ...value,
+      characters,
+      participants,
+      championAwardedId
+    };
   };
 
   const isValidState = (value) => {
     if (!value || !Array.isArray(value.characters) || value.characters.length > maxCharacters
       || !Array.isArray(value.participants) || value.participants.length > 64
       || (value.view !== "focus" && value.view !== "overview")
+      || !(value.championAwardedId === null || typeof value.championAwardedId === "string")
       || !(value.rounds === null || Array.isArray(value.rounds))) {
       return false;
     }
@@ -100,7 +153,9 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!character || typeof character.id !== "string" || typeof character.name !== "string"
         || typeof character.category !== "string" || character.name.trim() === ""
         || character.category.trim() === "" || character.name.length > 50
-        || character.category.length > 50 || characterIds.has(character.id)) {
+        || character.category.length > 50
+        || !Number.isSafeInteger(character.tournamentWins) || character.tournamentWins < 0
+        || characterIds.has(character.id)) {
         return false;
       }
       characterIds.add(character.id);
@@ -120,6 +175,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (value.rounds === null) return true;
+    if (value.championAwardedId !== null && !participantIds.has(value.championAwardedId)) return false;
     if (value.participants.length < 2 || value.rounds.length < 1 || value.rounds.length > 6) return false;
 
     let expectedMatches = value.rounds[0].length;
@@ -428,6 +484,15 @@ document.addEventListener("DOMContentLoaded", () => {
     return button;
   };
 
+  const adjustTournamentWins = (characterId, change) => {
+    const character = state.characters.find((entry) => entry.id === characterId);
+    if (!character) return;
+    character.tournamentWins = Math.max(0, character.tournamentWins + change);
+    state.participants.forEach((participant) => {
+      if (participant.id === characterId) participant.tournamentWins = character.tournamentWins;
+    });
+  };
+
   const chooseWinner = (roundIndex, matchIndex, winnerId) => {
     const match = state.rounds[roundIndex][matchIndex];
     if (match.winnerId === winnerId) return;
@@ -439,9 +504,22 @@ document.addEventListener("DOMContentLoaded", () => {
       state.rounds[nextRoundIndex][affectedMatchIndex].winnerId = null;
     }
     resolveByes();
+    const champion = getChampion();
+    const championId = champion ? champion.id : null;
+    if (championId !== state.championAwardedId) {
+      if (state.championAwardedId) adjustTournamentWins(state.championAwardedId, -1);
+      if (championId) adjustTournamentWins(championId, 1);
+      state.championAwardedId = championId;
+    }
     persistState();
     const winner = participantById(winnerId);
-    setFeedback(`${winner ? winner.name : "Peserta"} menang! Bagan diperbarui.`, "success");
+    if (champion) {
+      const savedChampion = state.characters.find((character) => character.id === champion.id);
+      const winCount = savedChampion ? savedChampion.tournamentWins : 1;
+      setFeedback(`Juara turnamen ke-${winCount}: ${champion.name}!`, "success");
+    } else {
+      setFeedback(`${winner ? winner.name : "Peserta"} menang! Bagan diperbarui.`, "success");
+    }
     render();
   };
 
@@ -545,10 +623,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const summaryCopy = document.createElement("span");
         summaryCopy.className = "character-library-summary-copy";
+        const summaryTitle = document.createElement("span");
+        summaryTitle.className = "character-library-summary-title";
         const summaryName = document.createElement("strong");
         summaryName.className = "character-library-summary-name";
         summaryName.textContent = character.name;
-        summaryCopy.append(summaryName);
+        summaryTitle.append(summaryName);
+        const summaryTrophy = createTournamentWinBadge(character.tournamentWins, "character-trophy-count");
+        if (summaryTrophy) summaryTitle.append(summaryTrophy);
+        summaryCopy.append(summaryTitle);
 
         const summaryStatus = isRegistered ? document.createElement("span") : null;
         if (summaryStatus) {
@@ -617,10 +700,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const name = document.createElement("strong");
         name.className = "character-library-name";
         name.textContent = character.name;
+        const trophyBadge = createTournamentWinBadge(character.tournamentWins, "character-card-trophy");
         const category = document.createElement("span");
         category.className = "character-library-category";
         category.textContent = character.category;
-        content.append(name, category);
+        content.append(name);
+        if (trophyBadge) content.append(trophyBadge);
+        content.append(category);
 
         const actions = document.createElement("div");
         actions.className = "character-library-actions";
@@ -698,7 +784,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      state.characters.push({ id, name, category });
+      state.characters.push({ id, name, category, tournamentWins: 0 });
       nameInput.value = "";
       avatarInput.value = "";
       backgroundInput.value = "";
@@ -1157,6 +1243,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const slotCount = nextPowerOfTwo(state.participants.length);
     const roundCount = Math.log2(slotCount);
+    state.championAwardedId = null;
     state.rounds = Array.from({ length: roundCount }, (_, roundIndex) => (
       Array.from({ length: slotCount / (2 ** (roundIndex + 1)) }, () => ({ winnerId: null }))
     ));
@@ -1170,6 +1257,7 @@ document.addEventListener("DOMContentLoaded", () => {
   editButton.addEventListener("click", () => {
     if (!window.confirm("Mengubah daftar peserta akan menghapus hasil pertandingan. Lanjutkan?")) return;
     state.rounds = null;
+    state.championAwardedId = null;
     persistState();
     setFeedback("Bagan dihapus. Sekarang kamu bisa mengubah daftar peserta.", "");
     render();
@@ -1181,6 +1269,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.participants = [];
     state.rounds = null;
     state.view = "focus";
+    state.championAwardedId = null;
     persistState();
     setFeedback("Daftar peserta bagan dikosongkan. Koleksi karakter tetap tersimpan.", "");
     render();

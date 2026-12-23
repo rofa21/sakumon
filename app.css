@@ -2826,10 +2826,39 @@ body {
   max-width: 250px;
 }
 
+.character-library-summary-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
 .character-library-summary-name {
+  min-width: 0;
+  flex: 0 1 auto;
   font-size: 12px;
   line-height: 1.25;
   overflow-wrap: anywhere;
+}
+
+.character-trophy-count,
+.character-card-trophy {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #ecd68a;
+  border-radius: 999px;
+  color: #825d08;
+  background: #fff6d5;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.character-trophy-count {
+  padding: 4px 7px;
+  font-size: 10px;
 }
 
 .character-library-summary-status {
@@ -2921,6 +2950,16 @@ body {
   justify-content: center;
   gap: 9px;
   text-align: center;
+}
+
+.character-card-trophy {
+  position: absolute;
+  top: 10px;
+  right: 0;
+  z-index: 3;
+  padding: 6px 9px;
+  font-size: 12px;
+  box-shadow: 0 3px 9px rgba(0, 0, 0, .16);
 }
 
 .character-library-avatar,

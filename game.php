@@ -141,7 +141,7 @@ $gameCategories = [
         <div class="character-library-toolbar">
           <div>
             <h3 class="section-heading">Cari kartu tersimpan</h3>
-            <p class="section-caption mb-0">Buka kategori untuk melihat nama, lalu klik nama untuk membuka kartunya.</p>
+            <p class="section-caption mb-0">Buka kategori untuk melihat nama dan klik nama untuk membuka kartu. Bintang menandakan jumlah gelar juara.</p>
           </div>
           <div class="character-library-filters">
             <label class="visually-hidden" for="characterSearch">Cari nama karakter atau kategori anime</label>
