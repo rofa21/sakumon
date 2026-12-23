@@ -2863,6 +2863,17 @@ body {
     gap: 6px;
   }
 
+  .game-section-heading,
+  .participant-list-heading {
+    align-items: flex-start;
+    gap: 9px;
+  }
+
+  .game-count-badge {
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+
   .character-library-toolbar {
     align-items: stretch;
     flex-direction: column;
@@ -2873,8 +2884,20 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .character-library-filters .form-control,
+  .character-library-filters .form-select {
+    min-height: 46px;
+  }
+
+  .character-library-category-toggle {
+    min-height: 48px;
+    gap: 8px;
+    padding: 11px;
+  }
+
   .character-library-summary {
     grid-template-columns: minmax(0, 1fr) 10px;
+    min-height: 44px;
     gap: 8px;
     padding: 8px 10px;
   }
@@ -2883,12 +2906,27 @@ body {
     grid-template-columns: minmax(0, 1fr) auto 10px;
   }
 
-  .character-library-category-toggle {
-    gap: 8px;
-    padding: 11px;
+  .character-library-actions .btn,
+  .game-view-switch .btn,
+  .game-setup-actions .btn {
+    min-height: 44px;
+  }
+
+  .participant-remove {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+    top: 6px;
+    right: 6px;
   }
 
   .character-library-card {
     min-height: 240px;
+  }
+}
+
+@media (hover: none) {
+  .duel-fighter:hover {
+    transform: none;
   }
 }
