@@ -565,6 +565,7 @@ document.addEventListener("DOMContentLoaded", () => {
     button.setAttribute("aria-label", options.ariaLabel);
     button.setAttribute("aria-pressed", String(options.selected));
     if (options.winner) button.classList.add("is-winner");
+    if (options.loser) button.classList.add("is-loser");
     if (options.onClick) button.addEventListener("click", options.onClick);
 
     const media = participant ? characterMedia.get(participant.id) : null;
@@ -1214,14 +1215,18 @@ document.addEventListener("DOMContentLoaded", () => {
     ];
     playerButtons.forEach((entry, playerIndex) => {
       const winner = entry.id !== null && entry.id === match.winnerId;
+      const loser = matchFinished && entry.id !== null && !winner;
       const button = createPlayerButton(entry.player, {
         className: "match-player",
         disabled: !hasDuel,
         selected: winner,
         winner,
+        loser,
         placeholder: (firstPlayerId || secondPlayerId) ? "BYE" : "Menunggu peserta",
         ariaLabel: entry.player
-          ? `Pilih ${entry.player.name} sebagai pemenang ${roundName(roundIndex)}`
+          ? matchFinished
+            ? `${entry.player.name} ${winner ? "menang" : "kalah"} di ${roundName(roundIndex)}`
+            : `Pilih ${entry.player.name} sebagai pemenang ${roundName(roundIndex)}`
           : (firstPlayerId || secondPlayerId) ? "Slot bye otomatis" : "Slot menunggu peserta",
         onClick: entry.id
           ? () => chooseWinner(roundIndex, matchIndex, entry.id)

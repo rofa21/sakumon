@@ -1965,9 +1965,11 @@ body {
 }
 
 .bracket-connector.is-advanced {
-  stroke: #68a96f;
-  stroke-dasharray: 7 6;
-  animation: bracket-advance .65s ease-out both;
+  stroke: #20a34a;
+  stroke-width: 3;
+  stroke-dasharray: 9 6;
+  filter: drop-shadow(0 0 3px rgba(32, 163, 74, .45));
+  animation: bracket-advance 1s linear infinite;
 }
 
 .character-card-background {
@@ -2295,7 +2297,7 @@ body {
 @keyframes bracket-advance {
   from {
     stroke-dashoffset: 28;
-    opacity: .35;
+    opacity: .7;
   }
   to {
     stroke-dashoffset: 0;
@@ -2645,6 +2647,20 @@ body {
   border-color: #e1e9e2;
   color: var(--ink);
   background: #f9fbf8;
+}
+
+.bracket-board .match-player.is-winner {
+  border-color: #23964a;
+  color: #14532d;
+  background: #dcfce4;
+  box-shadow: inset 0 0 0 1px rgba(35, 150, 74, .16);
+}
+
+.bracket-board .match-player.is-loser {
+  border-color: #d84a4a;
+  color: #8f1d1d;
+  background: #fee2e2;
+  box-shadow: inset 0 0 0 1px rgba(216, 74, 74, .13);
 }
 
 .bracket-board .match-player .character-card-background,
