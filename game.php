@@ -190,6 +190,10 @@ $gameCategories = [
           </div>
         </div>
         <div class="duel-stage" id="duelStage" aria-live="polite"></div>
+        <div class="game-setup-actions tournament-action-controls">
+          <button class="btn btn-outline-secondary" id="previousMatchButton" type="button" hidden disabled>← Kembali ke match sebelumnya</button>
+          <button class="btn btn-outline-danger" id="resetTournamentButton" type="button" hidden>Reset turnamen dari awal</button>
+        </div>
         <div class="bracket-viewport" id="bracketViewport" tabindex="0" aria-label="Bagan turnamen, geser ke samping untuk melihat semua babak">
           <div class="bracket-empty-state" id="bracketEmptyState">
             <span class="bracket-empty-icon" aria-hidden="true">🏆</span>

@@ -1578,6 +1578,12 @@ body {
   margin-top: 18px;
 }
 
+.tournament-action-controls {
+  justify-content: center;
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+
 .game-storage-note,
 .game-storage-warning {
   margin-top: 12px;
@@ -1857,6 +1863,21 @@ body {
   background:
     radial-gradient(ellipse at 50% 40%, rgba(255, 224, 122, .34), transparent 60%),
     linear-gradient(135deg, #fffdf3, #f8f1d9);
+}
+
+.duel-fighter.champion-showcase-card {
+  width: min(100%, 260px);
+  height: auto;
+  min-height: 220px;
+  aspect-ratio: .72;
+  opacity: 1;
+  cursor: default;
+}
+
+.duel-fighter.champion-showcase-card:hover {
+  transform: none;
+  border-color: rgba(22, 118, 94, .18);
+  box-shadow: 0 14px 28px rgba(27, 55, 45, .09);
 }
 
 .duel-champion-trophy {

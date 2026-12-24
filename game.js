@@ -24,6 +24,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const clearButton = document.querySelector("#clearTournamentButton");
   const focusViewButton = document.querySelector("#focusViewButton");
   const overviewViewButton = document.querySelector("#overviewViewButton");
+  const previousMatchButton = document.querySelector("#previousMatchButton");
+  const resetTournamentButton = document.querySelector("#resetTournamentButton");
   const bracketInstructions = document.querySelector("#bracketInstructions");
   const duelStage = document.querySelector("#duelStage");
   const bracketViewport = document.querySelector("#bracketViewport");
@@ -521,6 +523,24 @@ document.addEventListener("DOMContentLoaded", () => {
     return null;
   };
 
+  const getPreviousCompletedMatch = () => {
+    if (!state.rounds) return null;
+    const activeMatch = getActiveMatch();
+    let previousMatch = null;
+    for (let roundIndex = 0; roundIndex < state.rounds.length; roundIndex += 1) {
+      for (let matchIndex = 0; matchIndex < getRoundDuelCount(roundIndex); matchIndex += 1) {
+        if (activeMatch && (roundIndex > activeMatch.roundIndex
+          || (roundIndex === activeMatch.roundIndex && matchIndex >= activeMatch.matchIndex))) {
+          return previousMatch;
+        }
+        if (state.rounds[roundIndex][matchIndex].winnerId) {
+          previousMatch = { roundIndex, matchIndex };
+        }
+      }
+    }
+    return previousMatch;
+  };
+
   const getChampion = () => {
     if (!state.rounds) return null;
     const finalRound = state.rounds[state.rounds.length - 1];
@@ -601,6 +621,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
 
+  const clearFollowingMatchWinners = (roundIndex, matchIndex) => {
+    let affectedMatchIndex = matchIndex;
+    for (let nextRoundIndex = roundIndex + 1; nextRoundIndex < state.rounds.length; nextRoundIndex += 1) {
+      affectedMatchIndex = Math.floor(affectedMatchIndex / 2);
+      state.rounds[nextRoundIndex][affectedMatchIndex].winnerId = null;
+    }
+  };
+
   const reconcileTournamentProgress = () => {
     if (!state.rounds) return false;
     const previousState = JSON.stringify(state);
@@ -620,11 +648,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (match.winnerId === winnerId) return;
     match.winnerId = winnerId;
 
-    let affectedMatchIndex = matchIndex;
-    for (let nextRoundIndex = roundIndex + 1; nextRoundIndex < state.rounds.length; nextRoundIndex += 1) {
-      affectedMatchIndex = Math.floor(affectedMatchIndex / 2);
-      state.rounds[nextRoundIndex][affectedMatchIndex].winnerId = null;
-    }
+    clearFollowingMatchWinners(roundIndex, matchIndex);
     resolveByes();
     const champion = getChampion();
     const championId = champion ? champion.id : null;
@@ -1081,9 +1105,17 @@ document.addEventListener("DOMContentLoaded", () => {
       trophy.textContent = "🏆";
       const title = document.createElement("strong");
       title.textContent = `${champion.name} juara turnamen!`;
+      const championCard = createPlayerButton(champion, {
+        className: "duel-fighter champion-showcase-card",
+        disabled: true,
+        selected: true,
+        winner: true,
+        placeholder: "Juara",
+        ariaLabel: `${champion.name}, juara turnamen`
+      });
       const caption = document.createElement("span");
       caption.textContent = "Semua pertandingan telah selesai.";
-      duelStage.append(trophy, title, caption);
+      duelStage.append(trophy, title, championCard, caption);
       return;
     }
 
@@ -1333,12 +1365,21 @@ document.addEventListener("DOMContentLoaded", () => {
     bracket.classList.toggle("is-overview", isOverview);
   };
 
+  const renderTournamentActions = () => {
+    const hasTournament = Boolean(state.rounds);
+    previousMatchButton.hidden = !hasTournament;
+    resetTournamentButton.hidden = !hasTournament;
+    previousMatchButton.disabled = !getPreviousCompletedMatch();
+    resetTournamentButton.disabled = savingCharacter;
+  };
+
   const render = () => {
     renderCharacterForm();
     renderCharacterLibrary();
     renderRoster();
     renderBracket();
     renderView();
+    renderTournamentActions();
   };
 
   form.addEventListener("submit", (event) => {
@@ -1409,6 +1450,35 @@ document.addEventListener("DOMContentLoaded", () => {
   overviewViewButton.addEventListener("click", () => {
     state.view = "overview";
     persistState();
+    render();
+  });
+  previousMatchButton.addEventListener("click", () => {
+    const previousMatch = getPreviousCompletedMatch();
+    if (!previousMatch) return;
+    const matchLabel = `${roundName(previousMatch.roundIndex)} · pertandingan ${previousMatch.matchIndex + 1}`;
+    if (!window.confirm(`Kembali ke ${matchLabel}? Hasil match ini dan match lanjutan yang bergantung padanya akan direset.`)) return;
+
+    state.rounds[previousMatch.roundIndex][previousMatch.matchIndex].winnerId = null;
+    clearFollowingMatchWinners(previousMatch.roundIndex, previousMatch.matchIndex);
+    reconcileTournamentProgress();
+    persistState();
+    setFeedback(`Kembali ke ${matchLabel}. Pilih pemenang yang benar untuk melanjutkan.`, "");
+    render();
+  });
+  resetTournamentButton.addEventListener("click", () => {
+    if (!state.rounds || !window.confirm(
+      "Reset turnamen dari awal? Semua hasil dan juara turnamen ini akan dihapus. Peserta dan koleksi karakter tetap tersimpan."
+    )) return;
+
+    if (state.championAwardedId) adjustTournamentWins(state.championAwardedId, -1);
+    state.championAwardedId = null;
+    state.rounds.forEach((round) => round.forEach((match) => {
+      match.winnerId = null;
+    }));
+    state.view = "focus";
+    resolveByes();
+    persistState();
+    setFeedback("Turnamen direset dari awal. Peserta dan koleksi karakter tetap tersimpan.", "");
     render();
   });
   window.addEventListener("resize", () => window.requestAnimationFrame(drawConnectors));
