@@ -110,6 +110,27 @@ function ensure_meal_holidays_schema(PDO $connection): void
     );
 }
 
+function ensure_game_schema(PDO $connection): void
+{
+    $connection->exec(
+        'CREATE TABLE IF NOT EXISTS game_state (
+           id TINYINT UNSIGNED NOT NULL,
+           state_json MEDIUMTEXT NOT NULL,
+           updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+           PRIMARY KEY (id)
+         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
+    $connection->exec(
+        'CREATE TABLE IF NOT EXISTS game_character_media (
+           character_id VARCHAR(100) NOT NULL,
+           avatar MEDIUMTEXT NULL,
+           background MEDIUMTEXT NULL,
+           updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+           PRIMARY KEY (character_id)
+         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
+}
+
 function ensure_expense_category(
     PDO $connection,
     string $slug,

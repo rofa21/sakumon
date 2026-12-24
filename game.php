@@ -29,6 +29,7 @@ $gameCategories = [
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Buat bagan turnamen dan tentukan pemenang setiap pertandingan.">
+  <meta name="csrf-token" content="<?= $escape($csrfToken) ?>">
   <title>GAME — SakuMon</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="app.css?v=<?= $escape($assetVersion) ?>" rel="stylesheet">
@@ -154,7 +155,7 @@ $gameCategories = [
         </div>
         <div class="character-library-list" id="characterLibrary"></div>
         <p class="character-library-empty mb-0" id="characterLibraryEmpty" role="status">Belum ada kartu tersimpan. Buat kartu karakter di atas terlebih dahulu.</p>
-        <p class="game-storage-note mb-0">Koleksi karakter, foto, dan bagan tersimpan di browser komputer ini. Gunakan browser/perangkat yang sama untuk melanjutkan.</p>
+        <p class="game-storage-note mb-0">Koleksi karakter, foto, dan bagan tersimpan aman di database akun ini. Data tetap tersedia setelah logout atau berpindah perangkat.</p>
       </section>
 
       <section class="card-soft game-setup-card mb-4" aria-labelledby="participantsHeading">

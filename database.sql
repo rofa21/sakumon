@@ -70,6 +70,21 @@ CREATE TABLE IF NOT EXISTS app_migrations (
   PRIMARY KEY (migration_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS game_state (
+  id TINYINT UNSIGNED NOT NULL,
+  state_json MEDIUMTEXT NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS game_character_media (
+  character_id VARCHAR(100) NOT NULL,
+  avatar MEDIUMTEXT NULL,
+  background MEDIUMTEXT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (character_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 INSERT INTO categories (slug, name, type, icon, default_limit_amount) VALUES
   ('uang-saku', 'Uang Saku', 'income', '💰', 0),
   ('makan', 'Uang Makan', 'expense', '🍜', 300000),

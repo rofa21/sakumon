@@ -1,5 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
   const storageKey = "sakumon.tournament.v1";
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
   const form = document.querySelector("#characterForm");
   const nameInput = document.querySelector("#characterName");
   const categoryInput = document.querySelector("#characterCategory");
@@ -219,6 +220,34 @@ document.addEventListener("DOMContentLoaded", () => {
       showStorageWarning("Gagal menyimpan turnamen di browser. Periksa ruang penyimpanan atau izin browser.", "local");
       console.error("Unable to save tournament data:", error);
     }
+    saveStateToDatabase();
+  };
+
+  const gameApiRequest = async (payload) => {
+    const response = await window.fetch("game_api.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, csrf_token: csrfToken })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(result.error || "Database game tidak dapat dihubungi.");
+    }
+    return result;
+  };
+
+  let saveStateTimer = null;
+  const saveStateToDatabase = () => {
+    window.clearTimeout(saveStateTimer);
+    saveStateTimer = window.setTimeout(async () => {
+      try {
+        await gameApiRequest({ action: "save_state", state });
+        clearStorageWarning("local");
+      } catch (error) {
+        showStorageWarning("Perubahan belum tersimpan ke database. Jangan logout sampai indikator berhasil tersimpan.", "local");
+        console.error("Unable to save tournament state to database:", error);
+      }
+    }, 250);
   };
 
   const requestResult = (request) => new Promise((resolve, reject) => {
@@ -274,36 +303,102 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
     characterMedia.set(participantId, media);
+    await gameApiRequest({
+      action: "save_media",
+      character_id: participantId,
+      avatar: media.avatar,
+      background: media.background
+    });
     clearStorageWarning("media");
   };
 
   const deleteCharacterMedia = async (participantId) => {
     await updateMediaStore((store) => store.delete(participantId));
     characterMedia.delete(participantId);
+    await gameApiRequest({ action: "delete_media", character_id: participantId });
     clearStorageWarning("media");
   };
 
   const loadCharacterMedia = async () => {
-    if (!mediaStorageAvailable) return;
     try {
-      const database = await getMediaDatabase();
-      const request = database.transaction(mediaStoreName, "readonly")
-        .objectStore(mediaStoreName)
-        .getAll();
-      const storedCards = await requestResult(request);
-      storedCards.forEach((card) => {
-        if (card && typeof card.participantId === "string") {
-          characterMedia.set(card.participantId, {
-            avatar: typeof card.avatar === "string" ? card.avatar : null,
-            background: typeof card.background === "string" ? card.background : null
-          });
-        }
+      const response = await window.fetch("game_api.php", { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Database game tidak dapat dihubungi.");
+      characterMedia.clear();
+      Object.entries(result.media || {}).forEach(([characterId, media]) => {
+        characterMedia.set(characterId, {
+          avatar: typeof media.avatar === "string" ? media.avatar : null,
+          background: typeof media.background === "string" ? media.background : null
+        });
       });
+      if (result.state) {
+        const parsedState = normalizeState(result.state);
+        if (isValidState(parsedState)) {
+          state = parsedState;
+        } else {
+          showStorageWarning("Data turnamen di database tidak valid. Buat bagan baru untuk memulai lagi.", "local");
+        }
+      } else {
+        saveStateToDatabase();
+        if (mediaStorageAvailable) {
+          try {
+            const database = await getMediaDatabase();
+            const request = database.transaction(mediaStoreName, "readonly")
+              .objectStore(mediaStoreName)
+              .getAll();
+            const storedCards = await requestResult(request);
+            for (const card of storedCards) {
+              if (!card || typeof card.participantId !== "string") continue;
+              const media = {
+                avatar: typeof card.avatar === "string" ? card.avatar : null,
+                background: typeof card.background === "string" ? card.background : null
+              };
+              characterMedia.set(card.participantId, media);
+              await gameApiRequest({
+                action: "save_media",
+                character_id: card.participantId,
+                avatar: media.avatar,
+                background: media.background
+              });
+            }
+          } catch (migrationError) {
+            console.error("Unable to migrate character card images to database:", migrationError);
+          }
+        }
+      }
+      if (reconcileTournamentProgress()) persistState();
       clearStorageWarning("media");
     } catch (error) {
-      mediaStorageAvailable = false;
-      showStorageWarning("Gambar kartu karakter tidak dapat dimuat. Nama peserta tetap tersedia.", "media");
-      console.error("Unable to load character card images:", error);
+      showStorageWarning("Data game database tidak dapat dimuat. Perubahan sementara memakai penyimpanan browser.", "media");
+      console.error("Unable to load tournament database:", error);
+      if (mediaStorageAvailable) {
+        try {
+          const database = await getMediaDatabase();
+          const request = database.transaction(mediaStoreName, "readonly")
+            .objectStore(mediaStoreName)
+            .getAll();
+          const storedCards = await requestResult(request);
+          storedCards.forEach((card) => {
+            if (card && typeof card.participantId === "string") {
+              const media = {
+                avatar: typeof card.avatar === "string" ? card.avatar : null,
+                background: typeof card.background === "string" ? card.background : null
+              };
+              characterMedia.set(card.participantId, media);
+              gameApiRequest({
+                action: "save_media",
+                character_id: card.participantId,
+                avatar: media.avatar,
+                background: media.background
+              }).catch((migrationError) => {
+                console.error("Unable to migrate character card image to database:", migrationError);
+              });
+            }
+          });
+        } catch (fallbackError) {
+          console.error("Unable to load fallback character card images:", fallbackError);
+        }
+      }
     }
     render();
   };
@@ -390,6 +485,13 @@ document.addEventListener("DOMContentLoaded", () => {
     state.rounds.forEach((round, roundIndex) => {
       round.forEach((match, matchIndex) => {
         const [firstPlayerId, secondPlayerId] = getMatchPlayers(roundIndex, matchIndex);
+        if (matchIndex < getRoundDuelCount(roundIndex)) {
+          if (!firstPlayerId || !secondPlayerId
+            || (match.winnerId !== firstPlayerId && match.winnerId !== secondPlayerId)) {
+            match.winnerId = null;
+          }
+          return;
+        }
         if (match.winnerId !== firstPlayerId && match.winnerId !== secondPlayerId) {
           match.winnerId = null;
         }
@@ -400,12 +502,18 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
 
+  const getRoundDuelCount = (roundIndex) => (
+    Math.floor(Math.ceil(state.participants.length / (2 ** roundIndex)) / 2)
+  );
+
   const getActiveMatch = () => {
     if (!state.rounds) return null;
     for (let roundIndex = 0; roundIndex < state.rounds.length; roundIndex += 1) {
-      for (let matchIndex = 0; matchIndex < state.rounds[roundIndex].length; matchIndex += 1) {
+      const duelCount = getRoundDuelCount(roundIndex);
+      for (let matchIndex = 0; matchIndex < duelCount; matchIndex += 1) {
         const [firstPlayerId, secondPlayerId] = getMatchPlayers(roundIndex, matchIndex);
-        if (firstPlayerId && secondPlayerId && !state.rounds[roundIndex][matchIndex].winnerId) {
+        if (!firstPlayerId || !secondPlayerId) return null;
+        if (!state.rounds[roundIndex][matchIndex].winnerId) {
           return { roundIndex, matchIndex, firstPlayerId, secondPlayerId };
         }
       }
@@ -491,6 +599,20 @@ document.addEventListener("DOMContentLoaded", () => {
     state.participants.forEach((participant) => {
       if (participant.id === characterId) participant.tournamentWins = character.tournamentWins;
     });
+  };
+
+  const reconcileTournamentProgress = () => {
+    if (!state.rounds) return false;
+    const previousState = JSON.stringify(state);
+    resolveByes();
+    const champion = getChampion();
+    const championId = champion ? champion.id : null;
+    if (championId !== state.championAwardedId) {
+      if (state.championAwardedId) adjustTournamentWins(state.championAwardedId, -1);
+      if (championId) adjustTournamentWins(championId, 1);
+      state.championAwardedId = championId;
+    }
+    return JSON.stringify(state) !== previousState;
   };
 
   const chooseWinner = (roundIndex, matchIndex, winnerId) => {
@@ -936,7 +1058,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
 
-  const renderDuelStage = () => {
+  const renderDuelStage = (activeMatch = getActiveMatch()) => {
     duelStage.replaceChildren();
     duelStage.classList.remove("duel-stage-idle", "duel-stage-champion");
     if (!state.rounds) {
@@ -965,7 +1087,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const activeMatch = getActiveMatch();
     if (!activeMatch) {
       const title = document.createElement("strong");
       title.textContent = "Menunggu hasil pertandingan";
@@ -980,7 +1101,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const title = document.createElement("strong");
     title.textContent = roundName(activeMatch.roundIndex);
     const caption = document.createElement("span");
-    caption.textContent = `Pertandingan ${activeMatch.matchIndex + 1} · klik kartu pemenang`;
+    caption.textContent = `Pertandingan ${activeMatch.matchIndex + 1} dari ${getRoundDuelCount(activeMatch.roundIndex)} · klik kartu pemenang`;
     heading.append(title, caption);
 
     const showdown = document.createElement("div");
@@ -1033,13 +1154,17 @@ document.addEventListener("DOMContentLoaded", () => {
     duelStage.append(heading, showdown);
   };
 
-  const createMatchNode = (roundIndex, matchIndex) => {
+  const createMatchNode = (roundIndex, matchIndex, activeMatch) => {
     const [firstPlayerId, secondPlayerId] = getMatchPlayers(roundIndex, matchIndex);
     const match = state.rounds[roundIndex][matchIndex];
     const firstPlayer = participantById(firstPlayerId);
     const secondPlayer = participantById(secondPlayerId);
     const node = document.createElement("article");
     node.className = "bracket-match";
+    if (activeMatch && activeMatch.roundIndex === roundIndex && activeMatch.matchIndex === matchIndex) {
+      node.classList.add("is-active");
+      node.setAttribute("aria-current", "true");
+    }
     node.dataset.round = String(roundIndex);
     node.dataset.match = String(matchIndex);
 
@@ -1158,10 +1283,11 @@ document.addEventListener("DOMContentLoaded", () => {
     bracket.replaceChildren();
     if (!hasBracket) {
       bracketInstructions.textContent = "Daftarkan minimal dua kartu dari koleksi untuk membuat bagan.";
-      renderDuelStage();
+      renderDuelStage(null);
       return;
     }
 
+    const activeMatch = getActiveMatch();
     bracket.classList.toggle("is-overview", state.view === "overview");
     const bracketStyles = window.getComputedStyle(bracket);
     const nodeHeight = Number.parseFloat(bracketStyles.getPropertyValue("--bracket-node-height")) || 118;
@@ -1184,15 +1310,15 @@ document.addEventListener("DOMContentLoaded", () => {
       const roundScale = 2 ** roundIndex;
       matches.style.setProperty("--round-offset", `${((roundScale - 1) * matchPitch) / 2}px`);
       matches.style.setProperty("--round-gap", `${roundScale * matchPitch - nodeHeight}px`);
-      round.forEach((match, matchIndex) => matches.append(createMatchNode(roundIndex, matchIndex)));
+      round.forEach((match, matchIndex) => matches.append(createMatchNode(roundIndex, matchIndex, activeMatch)));
       column.append(title, matches);
       bracket.append(column);
     });
 
     bracketInstructions.textContent = getChampion()
       ? "Turnamen selesai. Pemenang setiap pertandingan tersimpan di bagan."
-      : "Klik kartu peserta di duel utama atau bagan untuk menentukan pemenang.";
-    renderDuelStage();
+      : "Pertandingan aktif berurutan otomatis. Klik kartu peserta untuk menentukan pemenang dan membuka duel berikutnya.";
+    renderDuelStage(activeMatch);
     window.requestAnimationFrame(drawConnectors);
   };
 

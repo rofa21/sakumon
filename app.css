@@ -1638,6 +1638,11 @@ body {
   font-size: 12px;
 }
 
+.bracket-match.is-active {
+  border-color: #4aab68;
+  box-shadow: 0 0 0 3px rgba(74, 171, 104, .18), var(--shadow-card);
+}
+
 .duel-showdown {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr);
