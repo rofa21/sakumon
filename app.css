@@ -1753,12 +1753,37 @@ body {
   text-shadow: 0 4px 12px rgba(119, 89, 29, .22);
 }
 
-.sword-clash span:first-child {
+.sword-clash .sword-left {
   animation: sword-strike-left .9s ease-in-out infinite alternate;
 }
 
-.sword-clash span:last-child {
+.sword-clash .sword-right {
   animation: sword-strike-right .9s ease-in-out infinite alternate;
+}
+
+.duel-vs {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 2px solid rgba(255, 255, 255, .9);
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(145deg, #f26b43, #c92e32);
+  box-shadow: 0 4px 14px rgba(121, 37, 32, .35);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  transform: translate(-50%, -50%) scale(.86);
+  animation: versus-pulse .9s ease-in-out infinite;
+}
+
+.sword-clash .duel-vs {
+  font-size: 13px;
 }
 
 .kunai-clash {
@@ -2236,50 +2261,56 @@ body {
 }
 
 @keyframes sword-strike-left {
-  from {
-    transform: translate(-7px, 4px) rotate(-18deg);
+  0%, 100% {
+    transform: translate(-13px, 6px) rotate(-28deg);
   }
-  to {
-    transform: translate(4px, -3px) rotate(12deg);
+  48%, 58% {
+    transform: translate(8px, -3px) rotate(16deg);
+  }
+  70% {
+    transform: translate(-5px, 2px) rotate(-8deg);
   }
 }
 
 @keyframes sword-strike-right {
-  from {
-    transform: translate(7px, 4px) scaleX(-1) rotate(-18deg);
+  0%, 100% {
+    transform: translate(13px, 6px) scaleX(-1) rotate(-28deg);
   }
-  to {
-    transform: translate(-4px, -3px) scaleX(-1) rotate(12deg);
+  48%, 58% {
+    transform: translate(-8px, -3px) scaleX(-1) rotate(16deg);
+  }
+  70% {
+    transform: translate(5px, 2px) scaleX(-1) rotate(-8deg);
   }
 }
 
 @keyframes kunai-strike-left {
   0%, 100% {
-    transform: translate(-8px, -9px) rotate(20deg);
+    transform: translate(-12px, -13px) rotate(27deg);
   }
   45% {
-    transform: translate(5px, 0) rotate(-5deg);
+    transform: translate(13px, 0) rotate(-9deg);
   }
   52%, 58% {
     transform: translate(0, 0) rotate(0);
   }
   70% {
-    transform: translate(5px, 1px) rotate(-5deg);
+    transform: translate(8px, 2px) rotate(-7deg);
   }
 }
 
 @keyframes kunai-strike-right {
   0%, 100% {
-    transform: translate(8px, 9px) scaleX(-1) rotate(20deg);
+    transform: translate(12px, 13px) scaleX(-1) rotate(27deg);
   }
   45% {
-    transform: translate(-5px, 0) scaleX(-1) rotate(-5deg);
+    transform: translate(-13px, 0) scaleX(-1) rotate(-9deg);
   }
   52%, 58% {
     transform: translate(0, 0) scaleX(-1) rotate(0);
   }
   70% {
-    transform: translate(-5px, -1px) scaleX(-1) rotate(-5deg);
+    transform: translate(-8px, -2px) scaleX(-1) rotate(-7deg);
   }
 }
 
@@ -2291,6 +2322,17 @@ body {
   48%, 58% {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1.15);
+  }
+}
+
+@keyframes versus-pulse {
+  0%, 38%, 72%, 100% {
+    transform: translate(-50%, -50%) scale(.78);
+    box-shadow: 0 3px 9px rgba(121, 37, 32, .22);
+  }
+  48%, 58% {
+    transform: translate(-50%, -50%) scale(1.12);
+    box-shadow: 0 0 22px rgba(255, 101, 65, .8);
   }
 }
 
@@ -2421,9 +2463,14 @@ body {
   .sword-clash span,
   .kunai,
   .kunai-impact,
+  .duel-vs,
   .bracket-connector.is-advanced,
   .duel-champion-trophy {
     animation: none !important;
+  }
+
+  .duel-vs {
+    transform: translate(-50%, -50%);
   }
 
   .kunai-left {

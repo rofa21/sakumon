@@ -1178,8 +1178,24 @@ document.addEventListener("DOMContentLoaded", () => {
           impact.setAttribute("aria-hidden", "true");
           impact.textContent = "✦";
           clash.append(impact);
+          const versus = document.createElement("span");
+          versus.className = "duel-vs";
+          versus.setAttribute("aria-hidden", "true");
+          versus.textContent = "VS";
+          clash.append(versus);
         } else {
-          clash.innerHTML = '<span aria-hidden="true">⚔</span><span aria-hidden="true">⚔</span>';
+          ["left", "right"].forEach((side) => {
+            const sword = document.createElement("span");
+            sword.className = `sword sword-${side}`;
+            sword.setAttribute("aria-hidden", "true");
+            sword.textContent = "⚔";
+            clash.append(sword);
+          });
+          const versus = document.createElement("span");
+          versus.className = "duel-vs";
+          versus.setAttribute("aria-hidden", "true");
+          versus.textContent = "VS";
+          clash.append(versus);
         }
         showdown.append(clash);
       }
