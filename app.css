@@ -2461,28 +2461,53 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .duel-fighter,
   .sword-clash span,
-  .kunai,
   .kunai-impact,
-  .duel-vs,
   .bracket-connector.is-advanced,
   .duel-champion-trophy {
     animation: none !important;
   }
 
-  .duel-vs {
-    transform: translate(-50%, -50%);
-  }
-
   .kunai-left {
-    transform: translate(2px, -2px) rotate(18deg);
+    animation: kunai-gentle-left 1.8s ease-in-out infinite alternate !important;
   }
 
   .kunai-right {
-    transform: translate(-2px, 2px) scaleX(-1) rotate(18deg);
+    animation: kunai-gentle-right 1.8s ease-in-out infinite alternate !important;
+  }
+
+  .duel-vs {
+    animation: versus-gentle-pulse 1.8s ease-in-out infinite alternate !important;
   }
 
   .kunai-impact {
-    opacity: 1;
+    opacity: .55;
+  }
+
+  @keyframes kunai-gentle-left {
+    from {
+      transform: translate(0, 0);
+    }
+    to {
+      transform: translate(12px, 0);
+    }
+  }
+
+  @keyframes kunai-gentle-right {
+    from {
+      transform: translate(0, 0) scaleX(-1);
+    }
+    to {
+      transform: translate(-12px, 0) scaleX(-1);
+    }
+  }
+
+  @keyframes versus-gentle-pulse {
+    from {
+      transform: translate(-50%, -50%) scale(.92);
+    }
+    to {
+      transform: translate(-50%, -50%) scale(1.04);
+    }
   }
 }
 
