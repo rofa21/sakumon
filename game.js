@@ -70,9 +70,9 @@ document.addEventListener("DOMContentLoaded", () => {
     return badge;
   };
 
-  const createPremiumBatikDecoration = () => {
+  const createPremiumGlassDecoration = () => {
     const decoration = document.createElement("span");
-    decoration.className = "premium-batik-decoration";
+    decoration.className = "premium-glass-decoration";
     decoration.setAttribute("aria-hidden", "true");
     return decoration;
   };
@@ -595,7 +595,7 @@ document.addEventListener("DOMContentLoaded", () => {
       button.append(background, shade);
     }
 
-    if (tournamentWins) button.append(createPremiumBatikDecoration());
+    if (tournamentWins) button.append(createPremiumGlassDecoration());
 
     const surface = document.createElement("span");
     surface.className = "fighter-surface";
@@ -661,7 +661,35 @@ document.addEventListener("DOMContentLoaded", () => {
     return JSON.stringify(state) !== previousState;
   };
 
-  const celebrateWinnerCard = (roundIndex, matchIndex) => {
+  const createFireworksBurst = (particleCount, minimumDistance) => {
+    const burst = document.createElement("span");
+    burst.className = "winner-fireworks";
+    burst.setAttribute("aria-hidden", "true");
+    const colors = ["#facc15", "#fb7185", "#38bdf8", "#a3e635", "#fff"];
+    for (let index = 0; index < particleCount; index += 1) {
+      const angle = (Math.PI * 2 * index) / particleCount;
+      const distance = minimumDistance + (index % 3) * 8;
+      const particle = document.createElement("i");
+      particle.style.setProperty("--burst-x", `${Math.cos(angle) * distance}px`);
+      particle.style.setProperty("--burst-y", `${Math.sin(angle) * distance}px`);
+      particle.style.setProperty("--burst-color", colors[index % colors.length]);
+      particle.style.setProperty("--burst-delay", `${(index % 4) * 25}ms`);
+      burst.append(particle);
+    }
+    return burst;
+  };
+
+  const celebrateWinnerCard = (roundIndex, matchIndex, winnerId) => {
+    const winner = participantById(winnerId);
+    const stageCelebration = document.createElement("div");
+    stageCelebration.className = "winner-stage-celebration";
+    stageCelebration.setAttribute("aria-hidden", "true");
+    const title = document.createElement("strong");
+    title.textContent = `✦ ${winner ? winner.name : "MENANG"} MENANG! ✦`;
+    stageCelebration.append(title, createFireworksBurst(20, 42));
+    duelStage.append(stageCelebration);
+    window.setTimeout(() => stageCelebration.remove(), 1300);
+
     window.requestAnimationFrame(() => {
       const matchNode = bracket.querySelector(
         `.bracket-match[data-round="${roundIndex}"][data-match="${matchIndex}"]`
@@ -669,25 +697,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const winnerCard = matchNode && matchNode.querySelector(".match-player.is-winner");
       if (!winnerCard) return;
 
-      const burst = document.createElement("span");
-      burst.className = "winner-fireworks";
-      burst.setAttribute("aria-hidden", "true");
-      const colors = ["#facc15", "#fb7185", "#38bdf8", "#a3e635", "#fff"];
-      const particleCount = 12;
-      for (let index = 0; index < particleCount; index += 1) {
-        const angle = (Math.PI * 2 * index) / particleCount;
-        const distance = 26 + (index % 3) * 8;
-        const particle = document.createElement("i");
-        particle.style.setProperty("--burst-x", `${Math.cos(angle) * distance}px`);
-        particle.style.setProperty("--burst-y", `${Math.sin(angle) * distance}px`);
-        particle.style.setProperty("--burst-color", colors[index % colors.length]);
-        particle.style.setProperty("--burst-delay", `${(index % 4) * 25}ms`);
-        burst.append(particle);
-      }
       winnerCard.classList.add("is-celebrating");
-      winnerCard.append(burst);
+      winnerCard.append(createFireworksBurst(12, 26));
       window.setTimeout(() => {
-        burst.remove();
+        const fireworks = winnerCard.querySelector(".winner-fireworks");
+        if (fireworks) fireworks.remove();
         winnerCard.classList.remove("is-celebrating");
       }, 1100);
     });
@@ -717,7 +731,7 @@ document.addEventListener("DOMContentLoaded", () => {
       setFeedback(`${winner ? winner.name : "Peserta"} menang! Bagan diperbarui.`, "success");
     }
     render();
-    celebrateWinnerCard(roundIndex, matchIndex);
+    celebrateWinnerCard(roundIndex, matchIndex, winnerId);
   };
 
   const renderCharacterLibrary = () => {
@@ -880,7 +894,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (character.tournamentWins > 0) {
-          card.append(createPremiumBatikDecoration());
+          card.append(createPremiumGlassDecoration());
           const premiumMark = document.createElement("span");
           premiumMark.className = "character-premium-mark";
           premiumMark.textContent = "✦ PREMIUM";
@@ -1103,7 +1117,7 @@ document.addEventListener("DOMContentLoaded", () => {
         card.append(background, shade);
       }
 
-      if (participant.tournamentWins > 0) card.append(createPremiumBatikDecoration());
+      if (participant.tournamentWins > 0) card.append(createPremiumGlassDecoration());
 
       const content = document.createElement("div");
       content.className = "participant-roster-content";

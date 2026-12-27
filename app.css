@@ -490,6 +490,63 @@ body {
   }
 }
 
+@keyframes winner-stage-reveal {
+  0%, 100% {
+    opacity: 0;
+  }
+  14%, 78% {
+    opacity: 1;
+  }
+}
+
+@keyframes winner-stage-title {
+  0% {
+    opacity: 0;
+    transform: scale(.65) rotate(-5deg);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1.08) rotate(2deg);
+  }
+  38%, 80% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(.92);
+  }
+}
+
+@keyframes winner-card-reduced-flash {
+  0%, 100% {
+    filter: brightness(1);
+  }
+  45% {
+    filter: brightness(1.35);
+  }
+}
+
+@keyframes winner-firework-reduced {
+  0%, 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.45);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+}
+
+@keyframes winner-stage-title-reduced {
+  0%, 100% {
+    opacity: 0;
+  }
+  28%, 72% {
+    opacity: 1;
+  }
+}
+
 .expense-chart-wrap {
   position: relative;
   max-width: 700px;
@@ -2107,16 +2164,16 @@ body {
   pointer-events: none;
 }
 
-.premium-batik-decoration {
+.premium-glass-decoration {
   position: absolute;
   z-index: 2;
   inset: 3px;
   border-radius: inherit;
   background:
-    radial-gradient(ellipse 2px 3px, #f4d77a 0 72%, transparent 80%) left top / 14px 8px repeat-x,
-    radial-gradient(ellipse 2px 3px, #f4d77a 0 72%, transparent 80%) left bottom / 14px 8px repeat-x,
-    radial-gradient(ellipse 3px 2px, #f4d77a 0 72%, transparent 80%) left top / 8px 14px repeat-y,
-    radial-gradient(ellipse 3px 2px, #f4d77a 0 72%, transparent 80%) right top / 8px 14px repeat-y;
+    linear-gradient(135deg, transparent 41%, #fff1bb 45% 50%, transparent 54%) left top / 22px 8px repeat-x,
+    linear-gradient(45deg, transparent 41%, #e4b83f 45% 50%, transparent 54%) left bottom / 22px 8px repeat-x,
+    linear-gradient(45deg, transparent 41%, #fff1bb 45% 50%, transparent 54%) left top / 8px 22px repeat-y,
+    linear-gradient(135deg, transparent 41%, #e4b83f 45% 50%, transparent 54%) right top / 8px 22px repeat-y;
   pointer-events: none;
 }
 
@@ -2284,6 +2341,33 @@ body {
   box-shadow: 0 0 7px var(--burst-color);
   opacity: 0;
   animation: winner-firework .85s cubic-bezier(.14, .82, .34, 1) var(--burst-delay) both;
+}
+
+.winner-stage-celebration {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at center, rgba(250, 204, 21, .24), transparent 68%);
+  pointer-events: none;
+  animation: winner-stage-reveal 1.25s ease-out both;
+}
+
+.winner-stage-celebration strong {
+  position: relative;
+  z-index: 5;
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 232, 151, .9);
+  border-radius: 999px;
+  color: #fff8d8;
+  background: rgba(55, 37, 8, .92);
+  box-shadow: 0 0 22px rgba(250, 204, 21, .45);
+  font-size: clamp(16px, 3vw, 28px);
+  font-weight: 900;
+  letter-spacing: .06em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .65);
+  animation: winner-stage-title 1.25s cubic-bezier(.2, .8, .3, 1) both;
 }
 
 .match-player.is-bye {
@@ -2622,13 +2706,26 @@ body {
   .bracket-connector.is-advanced,
   .duel-champion-trophy,
   .character-library-card.is-premium,
-  .character-card-trophy,
-  .match-player.is-celebrating {
+  .character-card-trophy {
     animation: none !important;
   }
 
-  .winner-fireworks {
-    display: none;
+  .match-player.is-celebrating {
+    animation: winner-card-reduced-flash .65s ease-out;
+  }
+
+  .winner-fireworks i {
+    animation-name: winner-firework-reduced;
+    animation-duration: .65s;
+  }
+
+  .winner-stage-celebration {
+    animation-duration: .9s;
+  }
+
+  .winner-stage-celebration strong {
+    animation-name: winner-stage-title-reduced;
+    animation-duration: .9s;
   }
 
   .kunai-left {
