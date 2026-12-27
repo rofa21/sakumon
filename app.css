@@ -1701,6 +1701,10 @@ body {
   animation: duel-card-arrive .45s cubic-bezier(.2, .8, .2, 1) both;
 }
 
+.duel-fighter.has-character-background {
+  overflow: hidden;
+}
+
 .duel-fighter::after {
   position: absolute;
   z-index: 3;
