@@ -3518,13 +3518,14 @@ body {
   position: relative;
   z-index: 2;
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 
 .character-library-actions .btn {
-  min-height: 36px;
-  padding: 5px 7px;
-  font-size: 10px;
+  min-height: 28px;
+  padding: 3px 6px;
+  font-size: 9px;
+  line-height: 1.2;
 }
 
 .character-library-card:not(.has-character-background) .character-delete-button {
@@ -3601,10 +3602,15 @@ body {
     grid-template-columns: minmax(0, 1fr) auto 10px;
   }
 
-  .character-library-actions .btn,
   .game-view-switch .btn,
   .game-setup-actions .btn {
     min-height: 44px;
+  }
+
+  .character-library-actions .btn {
+    min-height: 30px;
+    padding: 3px 5px;
+    font-size: 9px;
   }
 
   .participant-remove {
