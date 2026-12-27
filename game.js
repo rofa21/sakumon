@@ -765,6 +765,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const summary = document.createElement("button");
         summary.type = "button";
         summary.className = "character-library-summary";
+        summary.classList.toggle("has-championships", character.tournamentWins > 0);
         summary.classList.toggle("is-registered", isRegistered);
         summary.setAttribute("aria-expanded", String(isExpanded));
 
@@ -813,6 +814,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const card = document.createElement("article");
         card.className = "character-library-card";
+        card.classList.toggle("is-premium", character.tournamentWins > 0);
         const media = characterMedia.get(character.id);
         if (media && media.background) {
           card.classList.add("has-character-background");
@@ -825,6 +827,14 @@ document.addEventListener("DOMContentLoaded", () => {
           shade.className = "character-card-shade";
           shade.setAttribute("aria-hidden", "true");
           card.append(background, shade);
+        }
+
+        if (character.tournamentWins > 0) {
+          const premiumMark = document.createElement("span");
+          premiumMark.className = "character-premium-mark";
+          premiumMark.textContent = "✦ PREMIUM";
+          premiumMark.setAttribute("aria-label", "Kartu premium, pemenang turnamen");
+          card.append(premiumMark);
         }
 
         const content = document.createElement("div");
