@@ -465,6 +465,31 @@ body {
   }
 }
 
+@keyframes winner-card-pop {
+  0%, 100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  35% {
+    transform: scale(1.06);
+    filter: brightness(1.3);
+  }
+}
+
+@keyframes winner-firework {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.2);
+  }
+  14% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--burst-x)), calc(-50% + var(--burst-y))) scale(.75);
+  }
+}
+
 .expense-chart-wrap {
   position: relative;
   max-width: 700px;
@@ -2082,6 +2107,19 @@ body {
   pointer-events: none;
 }
 
+.premium-batik-decoration {
+  position: absolute;
+  z-index: 2;
+  inset: 3px;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 2px 3px, #f4d77a 0 72%, transparent 80%) left top / 14px 8px repeat-x,
+    radial-gradient(ellipse 2px 3px, #f4d77a 0 72%, transparent 80%) left bottom / 14px 8px repeat-x,
+    radial-gradient(ellipse 3px 2px, #f4d77a 0 72%, transparent 80%) left top / 8px 14px repeat-y,
+    radial-gradient(ellipse 3px 2px, #f4d77a 0 72%, transparent 80%) right top / 8px 14px repeat-y;
+  pointer-events: none;
+}
+
 .character-card-shade {
   position: absolute;
   z-index: 1;
@@ -2221,6 +2259,31 @@ body {
   border-color: #85b790;
   color: #14583e;
   background: #e8f5e8;
+}
+
+.match-player.is-celebrating {
+  animation: winner-card-pop .7s ease-out;
+}
+
+.winner-fireworks {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.winner-fireworks i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--burst-color);
+  box-shadow: 0 0 7px var(--burst-color);
+  opacity: 0;
+  animation: winner-firework .85s cubic-bezier(.14, .82, .34, 1) var(--burst-delay) both;
 }
 
 .match-player.is-bye {
@@ -2559,8 +2622,13 @@ body {
   .bracket-connector.is-advanced,
   .duel-champion-trophy,
   .character-library-card.is-premium,
-  .character-card-trophy {
+  .character-card-trophy,
+  .match-player.is-celebrating {
     animation: none !important;
+  }
+
+  .winner-fireworks {
+    display: none;
   }
 
   .kunai-left {

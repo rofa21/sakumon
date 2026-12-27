@@ -70,6 +70,13 @@ document.addEventListener("DOMContentLoaded", () => {
     return badge;
   };
 
+  const createPremiumBatikDecoration = () => {
+    const decoration = document.createElement("span");
+    decoration.className = "premium-batik-decoration";
+    decoration.setAttribute("aria-hidden", "true");
+    return decoration;
+  };
+
   const renderStorageWarnings = () => {
     const messages = Object.values(storageWarnings).filter(Boolean);
     storageWarning.textContent = messages.join(" ");
@@ -588,6 +595,8 @@ document.addEventListener("DOMContentLoaded", () => {
       button.append(background, shade);
     }
 
+    if (tournamentWins) button.append(createPremiumBatikDecoration());
+
     const surface = document.createElement("span");
     surface.className = "fighter-surface";
     if (media && media.avatar) {
@@ -652,6 +661,38 @@ document.addEventListener("DOMContentLoaded", () => {
     return JSON.stringify(state) !== previousState;
   };
 
+  const celebrateWinnerCard = (roundIndex, matchIndex) => {
+    window.requestAnimationFrame(() => {
+      const matchNode = bracket.querySelector(
+        `.bracket-match[data-round="${roundIndex}"][data-match="${matchIndex}"]`
+      );
+      const winnerCard = matchNode && matchNode.querySelector(".match-player.is-winner");
+      if (!winnerCard) return;
+
+      const burst = document.createElement("span");
+      burst.className = "winner-fireworks";
+      burst.setAttribute("aria-hidden", "true");
+      const colors = ["#facc15", "#fb7185", "#38bdf8", "#a3e635", "#fff"];
+      const particleCount = 12;
+      for (let index = 0; index < particleCount; index += 1) {
+        const angle = (Math.PI * 2 * index) / particleCount;
+        const distance = 26 + (index % 3) * 8;
+        const particle = document.createElement("i");
+        particle.style.setProperty("--burst-x", `${Math.cos(angle) * distance}px`);
+        particle.style.setProperty("--burst-y", `${Math.sin(angle) * distance}px`);
+        particle.style.setProperty("--burst-color", colors[index % colors.length]);
+        particle.style.setProperty("--burst-delay", `${(index % 4) * 25}ms`);
+        burst.append(particle);
+      }
+      winnerCard.classList.add("is-celebrating");
+      winnerCard.append(burst);
+      window.setTimeout(() => {
+        burst.remove();
+        winnerCard.classList.remove("is-celebrating");
+      }, 1100);
+    });
+  };
+
   const chooseWinner = (roundIndex, matchIndex, winnerId) => {
     const match = state.rounds[roundIndex][matchIndex];
     if (match.winnerId === winnerId) return;
@@ -676,6 +717,7 @@ document.addEventListener("DOMContentLoaded", () => {
       setFeedback(`${winner ? winner.name : "Peserta"} menang! Bagan diperbarui.`, "success");
     }
     render();
+    celebrateWinnerCard(roundIndex, matchIndex);
   };
 
   const renderCharacterLibrary = () => {
@@ -838,6 +880,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (character.tournamentWins > 0) {
+          card.append(createPremiumBatikDecoration());
           const premiumMark = document.createElement("span");
           premiumMark.className = "character-premium-mark";
           premiumMark.textContent = "✦ PREMIUM";
@@ -1059,6 +1102,8 @@ document.addEventListener("DOMContentLoaded", () => {
         shade.setAttribute("aria-hidden", "true");
         card.append(background, shade);
       }
+
+      if (participant.tournamentWins > 0) card.append(createPremiumBatikDecoration());
 
       const content = document.createElement("div");
       content.className = "participant-roster-content";
