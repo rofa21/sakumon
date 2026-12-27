@@ -3518,14 +3518,14 @@ body {
   position: relative;
   z-index: 2;
   display: grid;
-  gap: 4px;
+  gap: 2px;
 }
 
 .character-library-actions .btn {
-  min-height: 28px;
-  padding: 3px 6px;
-  font-size: 9px;
-  line-height: 1.2;
+  min-height: 22px;
+  padding: 1px 4px;
+  font-size: 8px;
+  line-height: 1.1;
 }
 
 .character-library-card:not(.has-character-background) .character-delete-button {
@@ -3608,9 +3608,9 @@ body {
   }
 
   .character-library-actions .btn {
-    min-height: 30px;
-    padding: 3px 5px;
-    font-size: 9px;
+    min-height: 22px;
+    padding: 1px 4px;
+    font-size: 8px;
   }
 
   .participant-remove {
