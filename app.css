@@ -1443,6 +1443,10 @@ body {
   min-height: 48px;
 }
 
+#cancelCharacterEditButton[hidden] {
+  display: none !important;
+}
+
 .character-media-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

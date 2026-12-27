@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const librarySearch = document.querySelector("#characterSearch");
   const categoryFilter = document.querySelector("#characterCategoryFilter");
   const saveCharacterButton = document.querySelector("#saveCharacterButton");
+  const cancelCharacterEditButton = document.querySelector("#cancelCharacterEditButton");
   const avatarInput = document.querySelector("#participantAvatar");
   const backgroundInput = document.querySelector("#participantBackground");
   const avatarPreview = document.querySelector("#avatarPreview");
@@ -50,6 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let expandedCharacterId = null;
   let avatarPreviewUrl = null;
   let backgroundPreviewUrl = null;
+  let editingCharacterId = null;
   const characterMedia = new Map();
   const storageWarnings = { local: "", media: "" };
 
@@ -448,16 +450,23 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  const updateImagePreview = (input, preview, oldUrl) => {
+  const updateImagePreview = (input, preview, oldUrl, fallbackSource = null) => {
     const image = preview.querySelector("img");
     const placeholder = preview.querySelector("span");
     if (oldUrl) window.URL.revokeObjectURL(oldUrl);
     const file = input.files[0];
     if (!file) {
-      image.removeAttribute("src");
-      image.hidden = true;
-      placeholder.hidden = false;
-      preview.classList.remove("has-image");
+      if (fallbackSource) {
+        image.src = fallbackSource;
+        image.hidden = false;
+        placeholder.hidden = true;
+        preview.classList.add("has-image");
+      } else {
+        image.removeAttribute("src");
+        image.hidden = true;
+        placeholder.hidden = false;
+        preview.classList.remove("has-image");
+      }
       return null;
     }
 
@@ -734,6 +743,50 @@ document.addEventListener("DOMContentLoaded", () => {
     celebrateWinnerCard(roundIndex, matchIndex, winnerId);
   };
 
+  const resetCharacterForm = () => {
+    editingCharacterId = null;
+    nameInput.value = "";
+    categoryInput.value = "";
+    avatarInput.value = "";
+    backgroundInput.value = "";
+    avatarPreviewUrl = updateImagePreview(avatarInput, avatarPreview, avatarPreviewUrl);
+    backgroundPreviewUrl = updateImagePreview(backgroundInput, backgroundPreview, backgroundPreviewUrl);
+    renderCharacterForm();
+  };
+
+  const editCharacter = (characterId) => {
+    const character = state.characters.find((entry) => entry.id === characterId);
+    if (!character || savingCharacter) return;
+
+    editingCharacterId = characterId;
+    nameInput.value = character.name;
+    categoryInput.value = character.category;
+    avatarInput.value = "";
+    backgroundInput.value = "";
+    const media = characterMedia.get(characterId);
+    avatarPreviewUrl = updateImagePreview(avatarInput, avatarPreview, avatarPreviewUrl, media && media.avatar);
+    backgroundPreviewUrl = updateImagePreview(
+      backgroundInput,
+      backgroundPreview,
+      backgroundPreviewUrl,
+      media && media.background
+    );
+    expandedCategories.add(character.category);
+    expandedCharacterId = characterId;
+    render();
+    setFeedback(`Mengedit kartu ${character.name}. Gambar lama tetap dipakai jika tidak memilih pengganti.`, "");
+    form.scrollIntoView({ behavior: "smooth", block: "center" });
+    nameInput.focus();
+    nameInput.select();
+  };
+
+  const cancelCharacterEdit = () => {
+    if (!editingCharacterId || savingCharacter) return;
+    resetCharacterForm();
+    setFeedback("Edit kartu dibatalkan.", "");
+    render();
+  };
+
   const renderCharacterLibrary = () => {
     const categories = Array.from(new Set(state.characters.map((character) => character.category)))
       .sort((first, second) => first.localeCompare(second, "id"));
@@ -932,6 +985,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const actions = document.createElement("div");
         actions.className = "character-library-actions";
+        const editCardButton = document.createElement("button");
+        editCardButton.type = "button";
+        editCardButton.className = "btn btn-sm btn-outline-secondary";
+        editCardButton.textContent = "Edit kartu";
+        editCardButton.disabled = savingCharacter;
+        editCardButton.addEventListener("click", () => editCharacter(character.id));
+
         const addButton = document.createElement("button");
         addButton.type = "button";
         addButton.className = "btn btn-sm btn-success";
@@ -947,7 +1007,7 @@ document.addEventListener("DOMContentLoaded", () => {
         deleteButton.disabled = isRegistered || savingCharacter;
         deleteButton.title = isRegistered ? "Hapus dari daftar bagan terlebih dahulu" : "Hapus kartu dari koleksi";
         deleteButton.addEventListener("click", () => deleteCharacter(character.id));
-        actions.append(addButton, deleteButton);
+        actions.append(editCardButton, addButton, deleteButton);
         card.append(content, actions);
         details.append(card);
         entry.append(summary, details);
@@ -961,6 +1021,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const saveCharacter = async () => {
     const name = nameInput.value.trim();
     const category = categoryInput.value.trim();
+    const characterToEdit = editingCharacterId
+      ? state.characters.find((character) => character.id === editingCharacterId)
+      : null;
     if (!name || !category) {
       setFeedback("Isi nama karakter dan kategori anime terlebih dahulu.", "error");
       return;
@@ -969,14 +1032,21 @@ document.addEventListener("DOMContentLoaded", () => {
       setFeedback("Nama karakter dan kategori maksimal 50 karakter.", "error");
       return;
     }
-    if (state.characters.length >= maxCharacters) {
+    if (editingCharacterId && !characterToEdit) {
+      resetCharacterForm();
+      setFeedback("Kartu yang akan diedit tidak ditemukan. Pilih kartu lagi dari koleksi.", "error");
+      render();
+      return;
+    }
+    if (!characterToEdit && state.characters.length >= maxCharacters) {
       setFeedback(`Koleksi sudah mencapai batas ${maxCharacters} kartu.`, "error");
       return;
     }
     const normalizedName = name.toLocaleLowerCase("id");
     const normalizedCategory = category.toLocaleLowerCase("id");
     if (state.characters.some((character) => (
-      character.name.trim().toLocaleLowerCase("id") === normalizedName
+      character.id !== editingCharacterId
+      && character.name.trim().toLocaleLowerCase("id") === normalizedName
       && character.category.trim().toLocaleLowerCase("id") === normalizedCategory
     ))) {
       setFeedback("Nama tersebut sudah tersimpan pada kategori anime itu.", "error");
@@ -984,19 +1054,30 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (savingCharacter) return;
 
-    const id = window.crypto && typeof window.crypto.randomUUID === "function"
-      ? window.crypto.randomUUID()
-      : `character-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    let id;
+    if (characterToEdit) {
+      id = characterToEdit.id;
+    } else if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      id = window.crypto.randomUUID();
+    } else {
+      id = `character-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
     savingCharacter = true;
     render();
 
     try {
+      const avatarFile = avatarInput.files[0];
+      const backgroundFile = backgroundInput.files[0];
       const [avatar, background] = await Promise.all([
-        imageFileToDataUrl(avatarInput.files[0], "Foto profil", 360),
-        imageFileToDataUrl(backgroundInput.files[0], "Background kartu", 960)
+        imageFileToDataUrl(avatarFile, "Foto profil", 360),
+        imageFileToDataUrl(backgroundFile, "Background kartu", 960)
       ]);
-      const media = { avatar, background };
-      if (avatar || background) {
+      const previousMedia = characterMedia.get(id) || { avatar: null, background: null };
+      const media = {
+        avatar: avatar || previousMedia.avatar,
+        background: background || previousMedia.background
+      };
+      if (avatarFile || backgroundFile) {
         try {
           await storeCharacterMedia(id, media);
         } catch (error) {
@@ -1006,14 +1087,25 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      state.characters.push({ id, name, category, tournamentWins: 0 });
-      nameInput.value = "";
-      avatarInput.value = "";
-      backgroundInput.value = "";
-      avatarPreviewUrl = updateImagePreview(avatarInput, avatarPreview, avatarPreviewUrl);
-      backgroundPreviewUrl = updateImagePreview(backgroundInput, backgroundPreview, backgroundPreviewUrl);
+      if (characterToEdit) {
+        characterToEdit.name = name;
+        characterToEdit.category = category;
+        state.participants.forEach((participant) => {
+          if (participant.id === id) Object.assign(participant, characterToEdit);
+        });
+        expandedCategories.add(category);
+        expandedCharacterId = id;
+        librarySearch.value = "";
+        categoryFilter.value = category;
+      } else {
+        state.characters.push({ id, name, category, tournamentWins: 0 });
+      }
+      resetCharacterForm();
       persistState();
-      setFeedback(`Kartu ${name} · ${category} disimpan. Cari di koleksi untuk mendaftarkannya ke bagan.`, "success");
+      setFeedback(characterToEdit
+        ? `Kartu ${name} · ${category} berhasil diperbarui.`
+        : `Kartu ${name} · ${category} disimpan. Cari di koleksi untuk mendaftarkannya ke bagan.`,
+      "success");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Kartu karakter gagal disimpan.", "error");
     } finally {
@@ -1070,7 +1162,11 @@ document.addEventListener("DOMContentLoaded", () => {
     avatarInput.disabled = savingCharacter;
     backgroundInput.disabled = savingCharacter;
     saveCharacterButton.disabled = savingCharacter;
-    saveCharacterButton.textContent = savingCharacter ? "Menyimpan kartu..." : "Simpan kartu karakter";
+    const saveLabel = editingCharacterId ? "Simpan perubahan" : "Simpan kartu karakter";
+    const savingLabel = editingCharacterId ? "Menyimpan perubahan..." : "Menyimpan kartu...";
+    saveCharacterButton.textContent = savingCharacter ? savingLabel : saveLabel;
+    cancelCharacterEditButton.hidden = !editingCharacterId;
+    cancelCharacterEditButton.disabled = savingCharacter;
   };
 
   const renderRoster = () => {
@@ -1490,6 +1586,7 @@ document.addEventListener("DOMContentLoaded", () => {
     event.preventDefault();
     saveCharacter();
   });
+  cancelCharacterEditButton.addEventListener("click", cancelCharacterEdit);
   librarySearch.addEventListener("input", () => {
     expandedCharacterId = null;
     expandedCategories.clear();
@@ -1502,10 +1599,22 @@ document.addEventListener("DOMContentLoaded", () => {
     renderCharacterLibrary();
   });
   avatarInput.addEventListener("change", () => {
-    avatarPreviewUrl = updateImagePreview(avatarInput, avatarPreview, avatarPreviewUrl);
+    const media = editingCharacterId ? characterMedia.get(editingCharacterId) : null;
+    avatarPreviewUrl = updateImagePreview(
+      avatarInput,
+      avatarPreview,
+      avatarPreviewUrl,
+      media && media.avatar
+    );
   });
   backgroundInput.addEventListener("change", () => {
-    backgroundPreviewUrl = updateImagePreview(backgroundInput, backgroundPreview, backgroundPreviewUrl);
+    const media = editingCharacterId ? characterMedia.get(editingCharacterId) : null;
+    backgroundPreviewUrl = updateImagePreview(
+      backgroundInput,
+      backgroundPreview,
+      backgroundPreviewUrl,
+      media && media.background
+    );
   });
 
   startButton.addEventListener("click", () => {

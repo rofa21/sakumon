@@ -100,6 +100,7 @@ $gameCategories = [
             <label class="visually-hidden" for="characterName">Nama karakter</label>
             <input class="form-control" id="characterName" name="character_name" type="text" maxlength="50" placeholder="Nama karakter, contoh: Goku" required>
             <button class="btn btn-success" id="saveCharacterButton" type="submit">Simpan kartu karakter</button>
+            <button class="btn btn-outline-secondary" id="cancelCharacterEditButton" type="button" hidden>Batal</button>
           </div>
           <div class="game-category-row">
             <label class="form-label mb-0" for="characterCategory">Kategori anime</label>
@@ -135,7 +136,7 @@ $gameCategories = [
             </label>
           </div>
         </form>
-        <p class="section-caption mt-2 mb-0">Nama dan kategori wajib diisi. Foto profil dan background opsional. Maksimal 500 kartu tersimpan.</p>
+        <p class="section-caption mt-2 mb-0">Nama dan kategori wajib diisi. Pilih Edit pada kartu untuk mengganti nama, kategori, foto profil, atau background. Jika gambar tidak dipilih, gambar tersimpan tetap digunakan. Maksimal 500 kartu tersimpan.</p>
         <p class="game-feedback" id="gameFeedback" role="status" aria-live="polite"></p>
         <p class="game-storage-warning mb-0" id="storageWarning" role="alert" hidden></p>
 
