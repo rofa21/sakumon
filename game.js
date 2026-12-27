@@ -562,10 +562,16 @@ document.addEventListener("DOMContentLoaded", () => {
     button.type = "button";
     button.className = options.className;
     button.disabled = options.disabled;
-    button.setAttribute("aria-label", options.ariaLabel);
+    const tournamentWins = participant && participant.tournamentWins > 0
+      ? participant.tournamentWins
+      : 0;
+    button.setAttribute("aria-label", tournamentWins
+      ? `${options.ariaLabel}, juara turnamen ${tournamentWins} kali`
+      : options.ariaLabel);
     button.setAttribute("aria-pressed", String(options.selected));
     if (options.winner) button.classList.add("is-winner");
     if (options.loser) button.classList.add("is-loser");
+    if (tournamentWins) button.classList.add("is-premium");
     if (options.onClick) button.addEventListener("click", options.onClick);
 
     const media = participant ? characterMedia.get(participant.id) : null;
@@ -610,6 +616,8 @@ document.addEventListener("DOMContentLoaded", () => {
       surface.append(winnerMark);
     }
     button.append(surface);
+    const trophyBadge = createTournamentWinBadge(tournamentWins, "fighter-trophy");
+    if (trophyBadge) button.append(trophyBadge);
     return button;
   };
 
@@ -1037,6 +1045,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.participants.forEach((participant, index) => {
       const card = document.createElement("div");
       card.className = "participant-roster-card";
+      card.classList.toggle("is-premium", participant.tournamentWins > 0);
       const media = characterMedia.get(participant.id);
       if (media && media.background) {
         card.classList.add("has-character-background");
@@ -1073,6 +1082,11 @@ document.addEventListener("DOMContentLoaded", () => {
       category.className = "participant-roster-category";
       category.textContent = participant.category;
       content.append(name, category);
+      const trophyBadge = createTournamentWinBadge(
+        participant.tournamentWins,
+        "participant-roster-trophy"
+      );
+      if (trophyBadge) content.append(trophyBadge);
       card.append(content);
 
       if (canEdit) {
